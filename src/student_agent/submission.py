@@ -12,6 +12,7 @@ from .cases import CaseSet
 from .contracts import Contracts
 
 SECRET_PATTERN = re.compile(r"sk-team-[A-Za-z0-9_-]{8,}")
+SIMULATED_REF_PATTERN = re.compile(r"ev_(?:SIM|MOCK)_")
 MAX_FILE_BYTES = 1024 * 1024
 MAX_SUBMISSION_BYTES = 12 * 1024 * 1024
 
@@ -86,6 +87,16 @@ def validate_artifacts(
     return outputs, normalized_lines
 
 
+def reject_practice_refs(outputs: dict[str, dict[str, Any]], trace_lines: list[str]) -> None:
+    """Evidence from the offline simulator or the local mock server is never submittable."""
+    serialized = [json.dumps(value, ensure_ascii=False) for value in outputs.values()]
+    if SIMULATED_REF_PATTERN.search("\n".join([*serialized, *trace_lines])):
+        raise ValueError(
+            "simulated/mock evidence refs (ev_SIM_, ev_MOCK_) in output or trace: "
+            "re-run `day09 run` against the real MCP_ENDPOINT before packaging"
+        )
+
+
 def package_submission(root: Path, destination: Path) -> Path:
     from .cases import load_case_set
 
@@ -93,6 +104,7 @@ def package_submission(root: Path, destination: Path) -> Path:
     case_set = load_case_set(root)
     contracts = Contracts(root / "contracts" / "schemas")
     outputs, trace_lines = validate_artifacts(root, case_set, contracts)
+    reject_practice_refs(outputs, trace_lines)
     manifest = build_manifest(case_set)
     contracts.validate_manifest(manifest)
 

@@ -29,14 +29,16 @@ Yêu cầu Python 3.11 trở lên.
 python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"
+# Tuỳ chọn, nếu dùng LLM: python -m pip install -e ".[dev,llm]"
 cp .env.example .env
 ```
 
-Kiểm tra:
+Kiểm tra (không cần key hay input):
 
 ```bash
 pytest -q
 day09 --help
+day09 simulate   # giả lập lỗi MCP/LLM: so sánh naive và resilient
 ```
 
 ## 2. Đăng ký team
@@ -72,6 +74,12 @@ inputs/
 ├── ...
 └── L3A_CASE_100.json
 ```
+
+### Luyện tập offline với mock MCP server
+
+Khi chưa có (hoặc mất kết nối) Evidence Gateway thật, dùng bộ case mock dựng từ dữ liệu Olist và
+chạy `day09 mock-server` ở local. Mock có cùng giao thức và evidence contract với server thật,
+nhưng ref `ev_MOCK_...` **không nộp được**. Hướng dẫn: [`docs/mock-server.md`](docs/mock-server.md).
 
 ## 4. Sử dụng MCP
 
@@ -116,6 +124,23 @@ Quy tắc quan trọng:
 - không dùng evidence chéo case;
 - chỉ trích dẫn evidence thật sự hỗ trợ kết luận.
 
+`gateway` truyền vào `solve_case` là `ResilientGateway`:
+
+- gọi lại cùng `(case_id, tool, args)` sẽ nhận lại cùng evidence, server không bị gọi thêm (idempotency);
+- lỗi tạm thời (timeout, 5xx, 429) được retry tối đa 3 lần;
+- nguồn vẫn không truy cập được thì `gateway.call(...)` raise `GatewayError`, và CLI ghi fallback
+  `insufficient_evidence` cho case đó;
+- muốn agent tự xử lý lỗi thay vì raise, dùng `gateway.try_call(...)` (trả `ToolOutcome`):
+
+```python
+outcome = await gateway.try_call("get_order", case_id=case["case_id"], order_id=order_id)
+if not outcome.ok:
+    ...  # hạ cấp kết luận (needs_investigation), không đoán dữ liệu
+```
+
+Nếu dùng LLM (ví dụ để đọc lời khiếu nại), luôn gọi qua `llm_gateway.py` và luôn có `fallback`
+bằng luật. Xem [`docs/resilience.md`](docs/resilience.md).
+
 ## 5. Xây dựng multi-agent workflow
 
 Triển khai tại:
@@ -144,6 +169,28 @@ Competition không chấm tên framework hay số lượng class. Scorer đánh 
 
 Hoàn thiện mô tả thiết kế trong `ARCHITECTURE.md`.
 
+### Độ bền: idempotency, retry, fallback, LLM gateway
+
+`day09 run` bọc MCP Gateway bằng `ResilientGateway`. Gateway này cache theo idempotency key,
+retry có giới hạn với lỗi transient, và khi một case không lấy được evidence thì ghi fallback
+`insufficient_evidence` thay vì làm dừng cả lần chạy. LLM là tùy chọn, và phải đi qua
+`llm_gateway.py` với rule fallback.
+
+Kiểm thử offline, không cần key hay input:
+
+```bash
+day09 simulate
+```
+
+Chi tiết và checklist sau khi triển khai: [`docs/resilience.md`](docs/resilience.md).
+
+### Bài tập nâng cao (không tính điểm competition)
+
+1. [MCP Apps: màn hình duyệt case có người kiểm tra](docs/advanced/01-mcp-apps.md)
+2. [AG-UI: timeline điều tra và chat theo thời gian thực](docs/advanced/02-ag-ui.md)
+
+Cài thêm thư viện cho bài nâng cao: `pip install -e ".[dev,advanced]"`.
+
 ## 6. Chạy và kiểm tra
 
 ```bash
@@ -157,6 +204,19 @@ Kết quả được tạo tại:
 outputs/<case_id>.json
 traces/trace.jsonl
 ```
+
+Cuối lần chạy, `day09 run` in ra:
+
+```text
+MCP stats: {"requests": ..., "server_calls": ..., "cache_hits": ..., "retries": ..., "failures": {...}}
+Fallback cases: N [...]
+```
+
+- `server_calls` < `requests` nghĩa là idempotency đang giảm số lần gọi thừa.
+- `Fallback cases` > 0: xem dòng `FALLBACK <case_id>: ...` trong stderr. Fallback giữ cho lần chạy
+  không dừng, nhưng case thiếu evidence bắt buộc vẫn có thể bị 0 điểm.
+- Lần chạy thật đầu tiên: dùng các thông báo lỗi thật để cập nhật `TRANSIENT_MARKERS` /
+  `NOT_FOUND_MARKERS` trong `src/student_agent/resilience.py`.
 
 Nếu output pass schema nhưng điểm thấp, cần kiểm tra lại semantic, evidence, consistency, confidence và workflow — schema chỉ là một phần nhỏ của điểm.
 
@@ -174,7 +234,7 @@ trace.jsonl
 outputs/<case_id>.json
 ```
 
-Không đưa source, input, `.env`, API key hoặc debug log vào ZIP. Sau đó upload `dist/submission.zip` tại workspace `/l3a`
+Không đưa source, input, `.env`, API key hoặc debug log vào ZIP. `day09 package` sẽ từ chối nếu phát hiện Team API key hoặc evidence giả lập (`ev_SIM_...`) trong output hay trace. Sau đó upload `dist/submission.zip` tại workspace `/l3a`
 
 ## Tiêu chí chấm điểm công khai
 

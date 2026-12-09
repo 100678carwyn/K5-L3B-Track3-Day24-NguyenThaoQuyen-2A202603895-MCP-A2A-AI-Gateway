@@ -17,6 +17,7 @@ venv/
 htmlcov/
 
 # Competition runtime artifacts
+mock-data/
 case-set.json
 inputs/*
 !inputs/.gitkeep
@@ -34,3 +35,7 @@ dist/*
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Instructor-only material (answer logic, expected outcomes, reference solutions).
+# Keep it in a private repo; never publish it with the student starter.
+instructor/
