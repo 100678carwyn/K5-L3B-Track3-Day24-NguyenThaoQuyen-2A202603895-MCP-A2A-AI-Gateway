@@ -25,7 +25,8 @@ Bài nộp cá nhân. Hạn **23:59 ngày 12/12/2026 (UTC+7)**, trừ khi Key Co
 
 ```sh
 pytest -q
-day09 run --note "final"          # nếu đã sửa code sau lần chạy cuối
+day09 mock-server                 # terminal riêng, KHÔNG --fault-rate
+day09 run --note "final"          # bài được chấm theo output của lần chạy cuối
 day09 package
 day09 verify --mssv <MSSV>
 ```

@@ -232,22 +232,32 @@ day09 run --note "fault=F"
 ```
 
 So sánh `retries`, `failures`, `fallback_cases` giữa 3 điều kiện trong `results/runs.csv`. Chạy thêm
-`day09 simulate` để so hệ naive với hệ resilient trên các kịch bản lỗi giả lập. Lần chạy cuối cùng
-phải dùng code hiện tại (bộ kiểm so `workflow_sha`).
+`day09 simulate` để so hệ naive với hệ resilient trên các kịch bản lỗi giả lập.
+
+> [!IMPORTANT]
+> Bài nộp được chấm theo `outputs/` của **lần chạy cuối**. Sau thí nghiệm, khởi động lại server
+> **không lỗi** và chạy lần cuối bằng code hiện tại, nếu không các case fallback ở `fault=0.2` sẽ
+> bị 0 điểm:
+>
+> ```sh
+> day09 mock-server                 # fault-rate 0
+> day09 run --note "final"
+> ```
 
 ## Bước 4 · Báo cáo, đóng gói, nộp
 
 1. Điền `ARCHITECTURE.md` (không còn chữ `TODO`).
 2. Chép [mẫu báo cáo](report/individual/TEMPLATE.md) thành `report/individual/<MSSV>_<HoTen>.md` và
    điền số đo.
-3. Đóng gói và tự kiểm tra:
+3. Chạy lần cuối với server không lỗi (`day09 mock-server`, rồi `day09 run --note "final"`).
+4. Đóng gói và tự kiểm tra:
 
    ```sh
    day09 package                    # tạo submission/submission.zip, kèm audit của các ref đã trích dẫn
    day09 verify --mssv <MSSV>       # mọi mục phải PASS
    ```
 
-4. Push lên fork và nộp link trên LMS theo [SUBMISSION.md](SUBMISSION.md).
+5. Push lên fork và nộp link trên LMS theo [SUBMISSION.md](SUBMISSION.md).
 
 ## Lịch buổi học (3 giờ)
 

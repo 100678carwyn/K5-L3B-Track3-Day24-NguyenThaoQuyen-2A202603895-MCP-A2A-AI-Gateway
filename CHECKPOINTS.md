@@ -42,6 +42,8 @@ Mọi lệnh chạy từ thư mục gốc fork, trong `.venv`. Lệnh chi tiết
 
 - `ARCHITECTURE.md` không còn `TODO`. Báo cáo `report/individual/<MSSV>_<HoTen>.md` không còn
   `<điền ...>`.
+- Khởi động lại `day09 mock-server` không lỗi, chạy `day09 run --note "final"`: bài được chấm
+  theo output của lần chạy cuối.
 - `day09 package` rồi `day09 verify --mssv <MSSV>`: mọi mục PASS.
 - Push, kiểm fork bằng cửa sổ ẩn danh, nộp link trên LMS trước **23:59 ngày 12/12/2026**.
 
