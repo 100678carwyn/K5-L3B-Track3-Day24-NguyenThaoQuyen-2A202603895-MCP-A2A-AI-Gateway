@@ -8,19 +8,19 @@ tuân thủ đầy đủ evidence contract:
 - mỗi lời gọi bị giới hạn trong phạm vi một case;
 - mọi lời gọi được ghi vào audit log.
 
-Dữ liệu là đơn hàng thật của bộ **Olist** (Kaggle). Các tình huống mà Olist không có được bổ sung:
-refund, trừ tiền trùng, thu thừa, xung đột nguồn dữ liệu.
+Dữ liệu theo cấu trúc bộ **Olist** (Kaggle). Các tình huống mà Olist không có được bổ sung: refund,
+trừ tiền trùng, thu thừa, xung đột nguồn dữ liệu.
 
 ## 1. Lấy dữ liệu
 
-Tải `l3a-mock-inputs-<version>.zip` ở mục Releases của repo, rồi giải nén vào root repo:
-
 ```bash
-unzip l3a-mock-inputs-<version>.zip -d .
-day09 validate-inputs        # OK: l3a / <version> / 100 cases
+sh scripts/download_data.sh                                     # macOS / Linux
+powershell -ExecutionPolicy Bypass -File scripts\download_data.ps1   # Windows
 ```
 
-ZIP chứa `case-set.json`, `inputs/L3A_MOCK_*.json` và `mock-data/world.json`. ZIP **không chứa đáp án**.
+Script tải `day26-cases-v1.zip` từ Releases (`data-v1`) của repo, kiểm SHA-256, giải nén vào thư mục
+gốc rồi chạy `day09 validate-inputs`. ZIP chứa `case-set.json`, `inputs/L3A_MOCK_*.json` và
+`mock-data/world.json`, **không chứa đáp án**.
 
 ## 2. Chạy server
 

@@ -16,7 +16,7 @@ venv/
 .coverage
 htmlcov/
 
-# Competition runtime artifacts
+# Runtime artifacts (data comes from scripts/download_data.sh)
 mock-data/
 case-set.json
 inputs/*
@@ -28,6 +28,8 @@ traces/*
 dist/*
 !dist/.gitkeep
 *.zip
+# The submission ZIP is committed to the fork and graded from there.
+!submission/submission.zip
 *.log
 
 # Editors and operating systems

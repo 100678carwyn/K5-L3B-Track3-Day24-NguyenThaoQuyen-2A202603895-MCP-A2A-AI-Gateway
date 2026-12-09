@@ -14,9 +14,11 @@ from .contracts import Contracts
 from .fallback import emit_fallback_trace, insufficient_evidence_output
 from .mcp_gateway import connect_gateway
 from .resilience import GatewayError, ResilientGateway
+from .results import record_run
 from .simulation import format_report, run_all
 from .submission import package_submission, validate_artifacts
 from .trace import TraceWriter
+from .verify import print_checks, verify_submission
 from .workflow import solve_case
 
 
@@ -50,7 +52,7 @@ def _load_solver(root: Path, spec: str | None) -> Solver:
     return getattr(importlib.import_module(module_name), attr)
 
 
-async def _run(root: Path, solver_spec: str | None = None) -> None:
+async def _run(root: Path, solver_spec: str | None = None, note: str = "") -> None:
     solver = _load_solver(root, solver_spec)
     settings = Settings.load(root)
     case_set = load_case_set(root)
@@ -94,8 +96,12 @@ async def _run(root: Path, solver_spec: str | None = None) -> None:
             )
             temporary.replace(target)
             trace.emit(case_id=case_id, event_type="case_finalized", actor="coordinator")
-    print(f"MCP stats: {json.dumps(gateway.stats.as_dict())}")
+    stats = gateway.stats.as_dict()
+    print(f"MCP stats: {json.dumps(stats)}")
     print(f"Fallback cases: {len(fallbacks)} {fallbacks}")
+    path = record_run(root, note=note, solver=solver_spec or "workflow.solve_case",
+                      cases=len(case_set.case_ids), stats=stats, fallbacks=len(fallbacks))
+    print(f"Recorded in {path.relative_to(root)}" + (f" (note: {note})" if note else ""))
 
 
 def _mock_server(root: Path, args: argparse.Namespace) -> None:
@@ -140,6 +146,8 @@ def parser() -> argparse.ArgumentParser:
     run = commands.add_parser("run", help="run the implemented workflow for all cases")
     run.add_argument("--solver", default=None,
                      help="module:function to use instead of workflow.solve_case")
+    run.add_argument("--note", default="",
+                     help='run condition written to results/runs.csv, e.g. "fault=0.05"')
     commands.add_parser("validate", help="validate outputs and observable trace")
     commands.add_parser(
         "simulate", help="offline fault-injection demo: naive vs resilient (no network)"
@@ -155,7 +163,9 @@ def parser() -> argparse.ArgumentParser:
                       help="probability of an injected 503 per call (test retries)")
     mock.add_argument("--latency-ms", type=int, default=0, help="added latency per call")
     package = commands.add_parser("package", help="validate and build the submission ZIP")
-    package.add_argument("--output", default="dist/submission.zip")
+    package.add_argument("--output", default="submission/submission.zip")
+    verify = commands.add_parser("verify", help="check everything the LMS submission needs")
+    verify.add_argument("--mssv", required=True, help="your student id, as in MCP_API_KEY")
     return result
 
 
@@ -179,7 +189,7 @@ def main() -> None:
         elif args.command == "mcp-tools":
             asyncio.run(_show_tools(root))
         elif args.command == "run":
-            asyncio.run(_run(root, args.solver))
+            asyncio.run(_run(root, args.solver, args.note))
         elif args.command == "validate":
             case_set = load_case_set(root)
             contracts = Contracts(root / "contracts" / "schemas")
@@ -192,6 +202,8 @@ def main() -> None:
         elif args.command == "package":
             destination = package_submission(root, root / args.output)
             print(f"OK: {destination}")
+        elif args.command == "verify":
+            raise SystemExit(0 if print_checks(verify_submission(root, args.mssv)) else 1)
     except (OSError, RuntimeError, ValueError, BaseExceptionGroup) as exc:
         for leaf in _leaves(exc):
             print(f"ERROR: {type(leaf).__name__}: {leaf}", file=sys.stderr)

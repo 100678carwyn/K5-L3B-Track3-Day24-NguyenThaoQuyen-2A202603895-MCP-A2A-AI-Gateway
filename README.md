@@ -1,119 +1,145 @@
-# Day 26 — Multi-Agent MCP + AI Gateway
+<h3 align="center">Multi-Agent MCP + AI Gateway<br><em>điều tra khiếu nại thương mại điện tử bằng nhiều agent, chỉ kết luận khi có bằng chứng</em></h3>
 
-## Mục tiêu
+<p align="center">
+  <img alt="Python" src="https://img.shields.io/badge/python-3.11%2B-2e548a?style=flat-square">
+  <img alt="Buổi" src="https://img.shields.io/badge/bu%E1%BB%95i-3%20gi%E1%BB%9D-1a3355?style=flat-square">
+  <img alt="Phần cứng" src="https://img.shields.io/badge/CPU-kh%C3%B4ng%20c%E1%BA%A7n%20GPU-2f8f5b?style=flat-square">
+  <img alt="Track" src="https://img.shields.io/badge/AI20K-Track%203%20%C2%B7%20Day%2026-667085?style=flat-square">
+</p>
 
-Xây dựng hệ thống multi-agent điều tra khiếu nại thương mại điện tử.
+---
 
-Agent phải:
+**Day 26 · K5 L3 · Track 3 · Bài nộp cá nhân.** Buổi học ca sáng ngày 12/12/2026. Hạn nộp
+**23:59 ngày 12/12/2026 (UTC+7)**, trừ khi Key Coach thông báo mốc khác. Nộp link fork trên **LMS**.
 
-- đọc yêu cầu của khách hàng;
-- lấy dữ liệu có thẩm quyền qua MCP Evidence Gateway (chạy local, xem mục 2);
-- phối hợp giữa các agent để đưa ra kết luận;
-- tạo output và trace đúng public contract.
+Bạn xây một hệ **multi-agent** điều tra 100 khiếu nại của khách hàng một sàn thương mại điện tử
+(trừ tiền trùng, giao trễ, hoàn tiền lỗi, khiếu nại không có cơ sở...). Mỗi agent lấy dữ liệu qua
+**MCP Evidence Gateway**, rồi hệ thống đưa ra:
 
-Customer message không phải ground truth. Không được tự đoán dữ liệu hoặc tạo `evidence_ref` giả.
+- kết luận vấn đề chính và mức độ tin cậy;
+- số tiền hoàn (BRL) theo từng dòng;
+- bên chịu trách nhiệm;
+- các `evidence_ref` chứng minh kết luận.
 
-Ngoài bài chính còn có 2 bài nâng cao **không bắt buộc**: MCP Apps và AG-UI.
-Xem [mục 8](#8-bài-tập-nâng-cao).
+Mỗi bước giao việc và bàn giao giữa các agent được ghi vào trace. Lời khách nói **không phải sự
+thật**: không được đoán dữ liệu hay bịa `evidence_ref`.
 
-## Dữ liệu
+Repo đã có sẵn hạ tầng: MCP client có idempotency, retry và fallback; LLM gateway; ghi trace; kiểm
+schema; đóng gói. Bạn viết **một hàm** `solve_case()` và đo hệ thống của mình chịu lỗi tốt tới đâu.
 
-Các case được dựng từ đơn hàng thật của bộ dữ liệu Olist
-(https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce, giấy phép CC BY-NC-SA 4.0). Một số
-tình huống mà Olist không có (refund, trừ tiền trùng, thu thừa, xung đột dữ liệu) được bổ sung.
-Tiền tệ là BRL.
+## Bắt đầu
 
-## Quy tắc đặt tên
+1. Fork repo này ở chế độ **Public**, đặt tên `K5-L3-Track3-DAY26-HoVaTen-MSSV` (họ tên không dấu,
+   viết liền; ví dụ `K5-L3-Track3-DAY26-NguyenVanAn-2A20260001`).
+2. Clone fork (thay `TAI_KHOAN` và `TEN_FORK`):
 
-Làm nhóm hoặc cá nhân, khi fork về các bạn giữ nguyên tên gốc repo, không đổi tên
+   ```sh
+   git clone https://github.com/TAI_KHOAN/TEN_FORK.git
+   cd TEN_FORK
+   ```
 
-## 1. Cài đặt
+3. Làm tiếp [Bước 0](#bước-0--cài-đặt-và-tải-dữ-liệu-15-phút).
 
-Yêu cầu Python 3.11 trở lên.
+## Tài liệu
 
-```bash
+| Tài liệu | Nội dung |
+|---|---|
+| [CHECKPOINTS.md](CHECKPOINTS.md) | Các mốc trong 3 giờ |
+| [RUBRIC.md](RUBRIC.md) | Thang điểm, bằng chứng, trần điểm |
+| [RULES.md](RULES.md) | Được sửa gì, cấm gì, dùng AI thế nào |
+| [SUBMISSION.md](SUBMISSION.md) | Tên fork, tệp nộp, cách nộp trên LMS |
+| [report/individual/](report/individual/README.md) | Mẫu báo cáo cá nhân |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Mô tả thiết kế (bạn điền) |
+| [docs/mock-server.md](docs/mock-server.md) | MCP Evidence Gateway: tool, lỗi, audit |
+| [docs/resilience.md](docs/resilience.md) | Idempotency, retry, fallback, LLM gateway |
+| [docs/READING.md](docs/READING.md) | Đọc thêm: MCP, agent, độ bền hệ thống |
+| [NOTICE.md](NOTICE.md) | Nguồn dữ liệu, thư viện, giấy phép |
+
+## Luật chơi
+
+Bản đầy đủ: [RULES.md](RULES.md).
+
+> [!IMPORTANT]
+> - **Chỉ lấy dữ liệu qua MCP.** Không đọc `mock-data/world.json` hay `audit.jsonl` trong code.
+> - **Mỗi `evidence_ref` phải do server cấp cho key của bạn.** `day09 package` và `day09 verify`
+>   từ chối ref bịa, ref của lần chạy khác hoặc của người khác.
+> - **Ghi dự đoán trước khi chạy thí nghiệm** (commit dự đoán trước), rồi đối chiếu với số đo.
+> - **Mọi so sánh phải nêu metric và điều kiện**, ví dụ "fault-rate 0,2: 3 case fallback, 41
+>   retry", không viết "hệ thống ổn định hơn".
+> - Không sửa `tests/`, `contracts/`, `src/evidence_mock/`, `src/student_agent/verify.py`.
+>   Không commit `.env`, token hay khoá API.
+
+## Phần nào là mô phỏng (ghi vào báo cáo)
+
+| Thành phần | Trong bài | Chưa phải |
+|---|---|---|
+| Dữ liệu | Bộ case theo cấu trúc dữ liệu Olist (Kaggle), có bổ sung các tình huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn | Dữ liệu vận hành thật của một sàn |
+| Khiếu nại | Lời khách sinh tự động từ mẫu câu, tiếng Anh | Tin nhắn thật, nhiều ngôn ngữ, mơ hồ |
+| Evidence Gateway | MCP server chạy trên máy bạn (`day09 mock-server`), lỗi tiêm theo `--fault-rate` | Hệ thống nhiều dịch vụ, lỗi mạng và lỗi dữ liệu thật |
+| Chấm điểm | Scorer so với đáp án của bộ case | Đánh giá của nhân viên chăm sóc khách hàng |
+
+## Bước 0 · Cài đặt và tải dữ liệu (15 phút)
+
+Cần Python 3.11 trở lên. Mọi lệnh chạy từ thư mục gốc fork.
+
+macOS / Linux:
+
+```sh
 python3.11 -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
-# Tuỳ chọn, nếu dùng LLM: python -m pip install -e ".[dev,llm]"
+python -m pip install -e ".[dev]"      # thêm llm nếu dùng LLM: ".[dev,llm]"
 cp .env.example .env
+sh scripts/download_data.sh            # tải bộ case, kiểm SHA-256, giải nén
 ```
 
-Kiểm tra (không cần key hay input):
+Windows PowerShell:
 
-```bash
-pytest -q
-day09 --help
-day09 simulate   # giả lập lỗi MCP/LLM: so sánh naive và resilient
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+Copy-Item .env.example .env
+powershell -ExecutionPolicy Bypass -File scripts\download_data.ps1
 ```
 
-## 2. Lấy dữ liệu
-
-Tải `l3a-mock-inputs-<version>.zip` ở mục **Releases** của repo này, rồi giải nén vào root repo:
-
-```bash
-unzip l3a-mock-inputs-<version>.zip -d .
-day09 validate-inputs        # OK: l3a / <version> / 100 cases
-```
-
-Cấu trúc đúng:
+Dữ liệu tải từ
+[Releases `data-v1`](https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/tag/data-v1).
+Nếu tải tay, giải nén `day26-cases-v1.zip` vào thư mục gốc fork. Sau khi giải nén:
 
 ```text
 case-set.json
-inputs/
-├── L3A_MOCK_001.json
-├── ...
-└── L3A_MOCK_100.json
-mock-data/
-└── world.json               # dữ liệu cho Evidence Gateway local, không có đáp án
+inputs/L3A_MOCK_001.json ... L3A_MOCK_100.json
+mock-data/world.json         # dữ liệu cho Evidence Gateway, không có đáp án
 ```
 
-## 3. Chạy MCP Evidence Gateway
-
-Bài tập dùng một MCP server chạy ngay trên máy bạn. Trong `.env`, đặt key nhận diện bạn trong audit
-log, theo dạng `sk-team-<mã học viên>_<chuỗi tuỳ ý>` (phần sau `sk-team-` dài ít nhất 16 ký tự):
+Sửa `.env`. Key nhận diện bạn trong audit log; phần sau `sk-team-` dài ít nhất 16 ký tự và
+**bắt đầu bằng MSSV**:
 
 ```dotenv
-MCP_API_KEY=sk-team-<mã học viên>_<chuỗi tuỳ ý>
+MCP_API_KEY=sk-team-<MSSV>_<chuỗi tuỳ ý>
 MCP_ENDPOINT=http://127.0.0.1:8001/mcp
 ```
 
-Chạy server ở một terminal riêng và để nó chạy trong suốt quá trình làm bài:
+Kiểm tra:
 
-```bash
-day09 mock-server                      # http://127.0.0.1:8001/mcp
-day09 mock-server --fault-rate 0.05    # tuỳ chọn: 5% lời gọi lỗi, để kiểm tra retry/fallback
+```sh
+pytest -q
+day09 validate-inputs            # OK: l3a / mock-olist-v1 / 100 cases
+day09 mock-server                # terminal riêng, để chạy suốt buổi
+day09 mcp-tools                  # liệt kê 9 tool
 ```
 
-Mọi lời gọi được ghi vào `mock-data/audit.jsonl`. Khi đóng gói, file này được dùng để chứng minh
-mỗi `evidence_ref` bạn trích dẫn là do server cấp. Đừng xoá hoặc sửa nó.
-Chi tiết về tool và hành vi lỗi: [`docs/mock-server.md`](docs/mock-server.md).
+## Bước 1 · Dùng MCP Evidence Gateway
 
-## 4. Sử dụng MCP
-
-MCP Gateway cung cấp evidence về order, item, payment, shipment, refund, seller, customer, product
-và policy. Mọi lời gọi đều được audit.
-
-Xem các tool hiện có:
-
-```bash
-day09 mcp-tools
-```
-
-Ví dụ gọi tool trong `workflow.py`:
+Gateway cung cấp evidence về order, item, payment, shipment, refund, seller, customer, product và
+policy. Danh sách tool, tham số và hành vi lỗi: [docs/mock-server.md](docs/mock-server.md).
 
 ```python
-evidence = await gateway.call(
-    "get_order",
-    case_id=case["case_id"],
-    order_id=order_id,
-)
-
+evidence = await gateway.call("get_order", case_id=case["case_id"], order_id=order_id)
 evidence_ref = evidence["evidence_ref"]
 order_data = evidence["data"]
 ```
 
-Khi dùng evidence để đưa ra kết luận, ghi lại trong trace:
+Khi dùng evidence để kết luận, ghi vào trace:
 
 ```python
 trace.emit(
@@ -125,204 +151,200 @@ trace.emit(
 )
 ```
 
-Quy tắc quan trọng:
+Quy tắc:
 
-- luôn truyền đúng `case_id`;
-- dùng tool discovery, không đoán tên tool;
-- không sửa hoặc tự tạo `evidence_ref`;
-- không dùng evidence chéo case;
-- chỉ trích dẫn evidence thật sự hỗ trợ kết luận.
+- luôn truyền đúng `case_id`; không dùng evidence chéo case;
+- lấy tên tool bằng `day09 mcp-tools`, không đoán;
+- không sửa hay tự tạo `evidence_ref`; chỉ trích dẫn evidence thật sự hỗ trợ kết luận;
+- entity không tồn tại vẫn trả evidence với `data.found=false`: đó là **bằng chứng của sự vắng
+  mặt**, dùng khi kết luận `insufficient_evidence`.
 
 `gateway` truyền vào `solve_case` là `ResilientGateway`:
 
-- gọi lại cùng `(case_id, tool, args)` sẽ nhận lại cùng evidence, server không bị gọi thêm (idempotency);
+- gọi lại cùng `(case_id, tool, args)` nhận lại cùng evidence, server không bị gọi thêm (idempotency);
 - lỗi tạm thời (timeout, 5xx, 429) được retry tối đa 3 lần;
-- nguồn vẫn không truy cập được thì `gateway.call(...)` raise `GatewayError`, và CLI ghi fallback
-  `insufficient_evidence` cho case đó;
-- muốn agent tự xử lý lỗi thay vì raise, dùng `gateway.try_call(...)` (trả `ToolOutcome`):
+- vẫn lỗi thì `gateway.call(...)` raise `GatewayError`, CLI ghi fallback `insufficient_evidence` cho
+  case đó;
+- muốn agent tự hạ cấp kết luận thay vì raise, dùng `gateway.try_call(...)`:
 
 ```python
 outcome = await gateway.try_call("get_order", case_id=case["case_id"], order_id=order_id)
 if not outcome.ok:
-    ...  # hạ cấp kết luận (needs_investigation), không đoán dữ liệu
+    ...  # hạ cấp (needs_investigation), không đoán dữ liệu
 ```
 
-Nếu dùng LLM (ví dụ để đọc lời khiếu nại), luôn gọi qua `llm_gateway.py` và luôn có `fallback`
-bằng luật. Xem [`docs/resilience.md`](docs/resilience.md).
+Dùng LLM (tuỳ chọn, ví dụ để đọc lời khiếu nại): luôn đi qua `llm_gateway.py`, luôn có `fallback`
+bằng luật. Xem [docs/resilience.md](docs/resilience.md).
 
-## 5. Xây dựng multi-agent workflow
+## Bước 2 · Viết `solve_case` (việc chính)
 
-Triển khai tại:
-
-```text
-src/student_agent/workflow.py
-```
-
-Hàm chính:
+Sửa `src/student_agent/workflow.py`:
 
 ```python
 async def solve_case(case, gateway, trace) -> dict:
     ...
 ```
 
-Gợi ý có thể tổ chức các vai trò:
+Mỗi case, hàm cần:
 
-- coordinator;
-- order/item agent;
-- payment agent;
-- shipment agent;
-- policy agent;
-- verifier.
+1. **Đọc lời khiếu nại**: lấy `order_id`, đoán sơ bộ loại vấn đề.
+2. **Giao việc cho agent chuyên trách**, ghi `task_assigned`:
+   - order/item agent;
+   - payment agent: tiền đã trả so với tiền hàng, trừ trùng, trả nhiều phần;
+   - shipment agent: ngày giao so với ngày hẹn; trễ do seller hay do vận chuyển;
+   - policy agent: chính sách hoàn tiền, SLA.
+3. **Suy luận theo luật nghiệp vụ**: `primary_issue` (11 loại), số tiền hoàn và `refund_lines`, bên
+   chịu trách nhiệm, `data_conflicts` khi hai nguồn lệch nhau.
+4. **Không chắc chắn thì hạ cấp**: `insufficient_evidence` hoặc `needs_investigation`, confidence thấp.
+5. **Kiểm tra chéo (verifier)**: tổng `refund_lines` bằng tiền hoàn, ref đã dùng được trích dẫn,
+   confidence khớp mức chắc chắn. Ghi `verification_completed`.
+6. **Ghi trace** theo luồng `task_assigned` → `tool_result_consumed` → `handoff` →
+   `verification_completed`.
 
-Bài không chấm tên framework hay số lượng class. Bài được đánh giá dựa trên kết quả, evidence và sự
-phối hợp thể hiện trong trace.
+Schema output: `contracts/schemas/l3a-output-v2.schema.json`. Bài không chấm tên framework hay số
+lượng class; điểm dựa trên kết quả, evidence và sự phối hợp thể hiện trong trace.
 
-Hoàn thiện mô tả thiết kế trong `ARCHITECTURE.md`.
+Chạy và kiểm tra:
 
-### Độ bền: idempotency, retry, fallback, LLM gateway
-
-`day09 run` bọc MCP Gateway bằng `ResilientGateway`. Gateway này cache theo idempotency key,
-retry có giới hạn với lỗi transient, và khi một case không lấy được evidence thì ghi fallback
-`insufficient_evidence` thay vì làm dừng cả lần chạy. LLM là tùy chọn, và phải đi qua
-`llm_gateway.py` với rule fallback.
-
-Kiểm thử offline, không cần key hay input:
-
-```bash
-day09 simulate
-```
-
-Chi tiết và checklist sau khi triển khai: [`docs/resilience.md`](docs/resilience.md).
-
-Sau khi hoàn thành bài chính, xem thêm [mục 8: Bài tập nâng cao](#8-bài-tập-nâng-cao).
-
-## 6. Chạy và kiểm tra
-
-```bash
-day09 run
+```sh
+day09 run --note "fault=0"       # ghi số đo vào results/runs.csv
 day09 validate
 ```
 
-Kết quả được tạo tại:
-
-```text
-outputs/<case_id>.json
-traces/trace.jsonl
-```
-
-Cuối lần chạy, `day09 run` in ra:
+`day09 run` in ra:
 
 ```text
 MCP stats: {"requests": ..., "server_calls": ..., "cache_hits": ..., "retries": ..., "failures": {...}}
 Fallback cases: N [...]
 ```
 
-- `server_calls` < `requests` nghĩa là idempotency đang giảm số lần gọi thừa.
-- `Fallback cases` > 0: xem dòng `FALLBACK <case_id>: ...` trong stderr. Fallback giữ cho lần chạy
-  không dừng, nhưng case thiếu evidence bắt buộc vẫn có thể bị 0 điểm.
-- Gặp thông báo lỗi chưa được phân loại: bổ sung vào `TRANSIENT_MARKERS` /
-  `NOT_FOUND_MARKERS` trong `src/student_agent/resilience.py`.
+- `server_calls` < `requests`: idempotency đang giảm lời gọi thừa.
+- `Fallback cases` > 0: xem dòng `FALLBACK <case_id>: ...` trong stderr. Case fallback thiếu evidence
+  bắt buộc vẫn có thể bị 0 điểm.
 
-Nếu output pass schema nhưng điểm thấp, cần kiểm tra lại semantic, evidence, consistency, confidence và workflow — schema chỉ là một phần nhỏ của điểm.
+## Bước 3 · Thí nghiệm độ bền
 
-## 7. Đóng gói và nộp bài
+Ghi dự đoán vào mục 0 của báo cáo và **commit trước khi chạy**. Với mỗi `F` ∈ {0; 0,05; 0,2}:
 
-```bash
-day09 package --output dist/submission.zip
+```sh
+day09 mock-server --fault-rate F         # khởi động lại server với F mới
+day09 run --note "fault=F"
 ```
 
-ZIP chỉ chứa:
+So sánh `retries`, `failures`, `fallback_cases` giữa 3 điều kiện trong `results/runs.csv`. Chạy thêm
+`day09 simulate` để so hệ naive với hệ resilient trên các kịch bản lỗi giả lập. Lần chạy cuối cùng
+phải dùng code hiện tại (bộ kiểm so `workflow_sha`).
+
+## Bước 4 · Báo cáo, đóng gói, nộp
+
+1. Điền `ARCHITECTURE.md` (không còn chữ `TODO`).
+2. Chép [mẫu báo cáo](report/individual/TEMPLATE.md) thành `report/individual/<MSSV>_<HoTen>.md` và
+   điền số đo.
+3. Đóng gói và tự kiểm tra:
+
+   ```sh
+   day09 package                    # tạo submission/submission.zip, kèm audit của các ref đã trích dẫn
+   day09 verify --mssv <MSSV>       # mọi mục phải PASS
+   ```
+
+4. Push lên fork và nộp link trên LMS theo [SUBMISSION.md](SUBMISSION.md).
+
+## Lịch buổi học (3 giờ)
+
+```mermaid
+flowchart LR
+    S["0:00 Cài đặt<br/>tải dữ liệu, mock-server"] --> M["0:15 Gọi thử MCP<br/>đọc schema"]
+    M --> P["0:30 Order + Payment agent<br/>5 loại vấn đề thanh toán"]
+    P --> D["1:15 Shipment, refund, policy<br/>verifier, trace"]
+    D --> E["2:00 Thí nghiệm độ bền<br/>fault 0 / 0,05 / 0,2"]
+    E --> R["2:30 Báo cáo<br/>package, verify, nộp"]
+```
+
+Mốc chi tiết: [CHECKPOINTS.md](CHECKPOINTS.md). Bài nâng cao làm sau buổi.
+
+## Bài tập nâng cao (bonus)
+
+Làm sau khi `solve_case` đã chạy ổn. Cài thêm: `python -m pip install -e ".[dev,advanced]"`.
+Điểm bonus: [RUBRIC.md](RUBRIC.md#bonus-tối-đa-10).
+
+### Bài 1 · MCP Apps: màn hình duyệt case có người kiểm tra
+
+Đề: [docs/advanced/01-mcp-apps.md](docs/advanced/01-mcp-apps.md).
+
+Với **MCP Apps**, một tool trả kèm **giao diện HTML** mà host (ứng dụng chat AI, IDE...) hiển thị
+ngay trong hội thoại. Bạn xây:
+
+- MCP server `case-review`, chỉ **đọc** `outputs/` và `traces/`;
+- tool `review_case(case_id)` gắn UI `ui://case-review/review.html`, hiển thị kết luận, refund,
+  timeline trace và agent nào đã dùng `evidence_ref` nào;
+- tool `flag_case` chỉ cho UI gọi, idempotent, để người vận hành đánh dấu case cần xem lại.
+
+### Bài 2 · AG-UI: timeline điều tra và chat theo thời gian thực
+
+Đề: [docs/advanced/02-ag-ui.md](docs/advanced/02-ag-ui.md).
+
+**AG-UI** stream sự kiện từ agent lên giao diện qua SSE. MCP nối agent với dữ liệu; AG-UI nối agent
+với con người. Bạn xây web app hai khung:
+
+- **timeline**: chạy chính `solve_case` của bạn, mỗi lời gọi MCP thành `TOOL_CALL_*`, mỗi lần giao
+  việc thành `STEP_*`, trạng thái cập nhật bằng `STATE_DELTA`;
+- **chat**: hỏi tiếp về kết quả, agent chỉ trả lời từ output đã có.
+
+## Lệnh tóm tắt
+
+| Lệnh | Việc |
+|---|---|
+| `sh scripts/download_data.sh` | Tải và giải nén bộ case |
+| `day09 validate-inputs` | Kiểm bộ case |
+| `day09 mock-server [--fault-rate F] [--port P]` | Chạy MCP Evidence Gateway |
+| `day09 mcp-tools` | Liệt kê tool |
+| `day09 run --note "..."` | Chạy `solve_case` cho 100 case, ghi `results/runs.csv` |
+| `day09 validate` | Kiểm output và trace theo schema |
+| `day09 simulate` | Giả lập lỗi MCP/LLM, so naive với resilient (không cần mạng) |
+| `day09 package` | Tạo `submission/submission.zip` |
+| `day09 verify --mssv <MSSV>` | Kiểm toàn bộ trước khi nộp |
+
+## Bản đồ repo
 
 ```text
-manifest.json
-trace.jsonl
-audit.jsonl              # bản ghi audit của các evidence_ref bạn đã trích dẫn
-outputs/<case_id>.json
+README.md, CHECKPOINTS.md, RUBRIC.md, RULES.md, SUBMISSION.md, NOTICE.md
+ARCHITECTURE.md                 mô tả thiết kế (bạn điền)
+src/student_agent/workflow.py   NƠI BẠN VIẾT CODE: solve_case()
+src/student_agent/              CLI, MCP client bền (resilience.py), LLM gateway, trace, đóng gói, verify
+src/evidence_mock/              MCP Evidence Gateway chạy local (không sửa)
+contracts/                      JSON Schema của output, trace, evidence (không sửa)
+scripts/                        download_data.sh / .ps1
+report/individual/              mẫu báo cáo; báo cáo của bạn
+results/runs.csv                số đo của mỗi lần `day09 run` (commit cùng bài)
+submission/submission.zip       bài nộp (commit cùng bài)
+docs/                           hướng dẫn gateway, độ bền, bài nâng cao, đọc thêm
 ```
 
-`day09 package` sẽ từ chối nếu:
+<details>
+<summary><b>Lỗi thường gặp</b></summary>
 
-- output hoặc trace có API key;
-- có evidence giả lập từ `day09 simulate` (`ev_SIM_...`);
-- có `evidence_ref` không có trong `mock-data/audit.jsonl` (ref bịa, hoặc lấy từ một lần chạy
-  server khác).
+| Triệu chứng | Nguyên nhân | Cách gỡ |
+|---|---|---|
+| `MCP_API_KEY must look like sk-team-...` | chưa sửa `.env`, hoặc key ngắn | `MCP_API_KEY=sk-team-<MSSV>_<chuỗi>`, phần sau `sk-team-` ≥ 16 ký tự |
+| `case-set.json` / `world.json not found` | chưa tải dữ liệu | `sh scripts/download_data.sh` |
+| `address already in use` khi chạy `mock-server` | cổng 8001 đang bị chương trình khác dùng | `day09 mock-server --port 8011` và sửa `MCP_ENDPOINT` cho khớp |
+| `MCPError: Not Found` hoặc `Connection refused` | server chưa chạy, hoặc `MCP_ENDPOINT` trỏ sai cổng | bật `day09 mock-server`, kiểm `MCP_ENDPOINT` |
+| `Server returned an error response` | sai key | key trong `.env` phải khớp lúc khởi động server; sửa `.env` thì khởi động lại server |
+| `NotImplementedError: Implement the L3A ...` | chưa viết `solve_case` | bình thường trên bản đề |
+| `cited evidence refs are not in mock-data/audit.jsonl` | xoá audit, đổi key, hoặc ref tự tạo | chạy lại `day09 run` rồi `day09 package` |
+| `verify` báo `workflow.py changed after the last run` | sửa code sau lần chạy cuối | `day09 run --note "..."` rồi `day09 package` lại |
+| PowerShell chặn `Activate.ps1` | chính sách chạy script | dùng thẳng `.\.venv\Scripts\day09.exe` |
 
-Nộp bài:
+</details>
 
-1. Push code lên repo fork của bạn (giữ nguyên tên repo), gồm `src/student_agent/workflow.py` và
-   `ARCHITECTURE.md` đã hoàn thiện.
-2. Nộp file `dist/submission.zip` cùng link repo theo kênh giảng viên hướng dẫn.
+## Ghi công
 
-Không đưa `.env`, input hay debug log vào repo hoặc ZIP.
+- Cấu trúc dữ liệu theo bộ *Brazilian E-Commerce Public Dataset by Olist* (Kaggle, CC BY-NC-SA 4.0).
+- MCP Python SDK (`mcp`), AG-UI (`ag-ui-protocol`). Chi tiết: [NOTICE.md](NOTICE.md).
 
-## 8. Bài tập nâng cao
+VinUniversity · AI20K · Track 3.
 
-Hai bài này **không bắt buộc**. Nên làm khi `solve_case` đã chạy ổn. Mỗi bài có đề đầy đủ (bối cảnh, ràng buộc, tiêu chí hoàn
-thành, câu hỏi thảo luận) trong `docs/advanced/`.
+## Góp ý bài lab (30 giây)
 
-```bash
-python -m pip install -e ".[dev,advanced]"   # ag-ui-protocol, uvicorn; MCP Apps đã có sẵn trong gói mcp
-```
-
-### Bài 1: MCP Apps, màn hình duyệt case có người kiểm tra
-
-Đề bài: [`docs/advanced/01-mcp-apps.md`](docs/advanced/01-mcp-apps.md)
-
-Bài chính chỉ dùng MCP để lấy dữ liệu. Với **MCP Apps**, một tool có thể trả kèm **giao diện HTML**
-mà host (ứng dụng chat AI, IDE...) hiển thị ngay trong cuộc hội thoại.
-
-Cần xây:
-
-- Một MCP server `case-review`, tách riêng với Evidence Gateway và chỉ **đọc** `outputs/`, `traces/`.
-- Tool `review_case(case_id)` gắn với UI `ui://case-review/review.html`. UI hiển thị:
-  - kết luận và refund;
-  - timeline trace;
-  - mỗi `evidence_ref` do agent nào sử dụng, đánh dấu những ref không liên kết với trace.
-- Tool `flag_case` để người vận hành đánh dấu case cần kiểm tra lại. Tool này chỉ cho UI gọi và
-  phải idempotent.
-- Phía UI: HTML/JS thuần, nói chuyện với host bằng JSON-RPC qua `postMessage`.
-
-Kiến thức rèn được: MCP resource và tool metadata, sandbox iframe, human-in-the-loop, chống path
-traversal.
-
-### Bài 2: AG-UI, timeline điều tra và chat theo thời gian thực
-
-Đề bài: [`docs/advanced/02-ag-ui.md`](docs/advanced/02-ag-ui.md)
-
-**AG-UI** là giao thức stream sự kiện từ agent lên giao diện người dùng qua SSE. MCP nối agent với
-dữ liệu; AG-UI nối agent với con người.
-
-Cần xây một web app hai khung:
-
-- **Timeline:** chọn một case, backend chạy chính `solve_case` của bạn và stream từng bước.
-  - Mỗi lời gọi MCP thành `TOOL_CALL_*`.
-  - Mỗi lần giao việc hoặc bàn giao giữa agent thành `STEP_*`.
-  - Trạng thái cập nhật bằng `STATE_DELTA`.
-- **Chat:** hỏi tiếp về kết quả, ví dụ "hoàn bao nhiêu?", "ai chịu trách nhiệm?". Agent chỉ trả lời
-  từ output đã có. Nếu dùng LLM thì đi qua `llm_gateway.py`.
-- Không sửa `solve_case`. Bọc `gateway` và `trace` bằng các lớp quan sát để phát sự kiện.
-
-Kiến thức rèn được: SSE streaming, thứ tự sự kiện, JSON Patch, xử lý lỗi giữa chừng (`RUN_ERROR`),
-không lộ dữ liệu nhạy cảm ra frontend.
-
-## Tiêu chí đánh giá
-
-| Thành phần                                     | Trọng số |
-| ---------------------------------------------- | -------: |
-| Độ đúng nghiệp vụ (`semantic`)                 |      45% |
-| Chất lượng bằng chứng (`evidence`)             |      15% |
-| Evidence đúng MCP audit (`provenance`)         |      15% |
-| Tính nhất quán giữa các field (`consistency`)  |      10% |
-| Đúng JSON Schema (`schema`)                    |       5% |
-| Confidence hợp lý (`calibration`)              |       5% |
-| Quy trình multi-agent trong trace (`workflow`) |       5% |
-| Hiệu quả gọi tool (`efficiency`)               |       0% |
-
-L3A không cộng điểm efficiency trực tiếp, nhưng MCP calls vẫn được audit để kiểm tra tính hợp lệ.
-
-Case có thể nhận 0 điểm nếu:
-
-- sai `case_id` hoặc output không thể chấm theo schema;
-- thiếu evidence bắt buộc;
-- evidence ref không tồn tại;
-- evidence thuộc team, run hoặc case khác.
+Mở [Form góp ý K5](https://docs.google.com/forms/d/e/1FAIpQLSd8Mh7YkGEn-hnaePgbli4KqJ8-rkzCrFOIjr3YyCcrDs1UHA/viewform),
+chọn **Track 3** và **L3 · Day26**.
