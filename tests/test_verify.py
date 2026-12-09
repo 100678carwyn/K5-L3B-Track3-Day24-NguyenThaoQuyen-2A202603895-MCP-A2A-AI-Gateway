@@ -41,9 +41,13 @@ def test_verify_reports_each_missing_piece(tmp_path: Path, monkeypatch) -> None:
 def test_verify_flags_direct_reads_of_server_files(tmp_path: Path) -> None:
     code = tmp_path / "src" / "student_agent"
     code.mkdir(parents=True)
+    (code / "cli.py").write_text('WORLD = "mock-data/world.json"  # given infrastructure\n')
+    assert _by_name(verify_submission(tmp_path, "2A20260001"))["data only through MCP"].ok
     (code / "workflow.py").write_text('DATA = open("mock-data/world.json").read()\n')
     checks = _by_name(verify_submission(tmp_path, "2A20260001"))
     assert not checks["data only through MCP"].ok
+    assert "workflow.py" in checks["data only through MCP"].detail
+    assert "skipped" in checks["evidence provenance"].detail
 
 
 def test_verify_checks_the_report(tmp_path: Path, monkeypatch) -> None:

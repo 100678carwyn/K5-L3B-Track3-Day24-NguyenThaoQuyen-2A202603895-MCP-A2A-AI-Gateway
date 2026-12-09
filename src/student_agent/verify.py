@@ -25,6 +25,10 @@ MIN_RUNS = 3
 MIN_NUMBERS = 8
 # Student code must get data through MCP, never from the server's own files.
 FORBIDDEN_IN_CODE = ("world.json", "audit.jsonl", "mock-data")
+# Starter infrastructure (not student code): these legitimately name the server's files.
+GIVEN_MODULES = {"__init__.py", "cases.py", "cli.py", "config.py", "contracts.py", "fallback.py",
+                 "llm_gateway.py", "mcp_gateway.py", "resilience.py", "results.py",
+                 "simulation.py", "submission.py", "trace.py", "verify.py"}
 
 
 @dataclass
@@ -34,6 +38,10 @@ class Check:
     detail: str
 
 
+class _Skipped(Exception):
+    """A check that depends on an earlier one that failed."""
+
+
 def _team(key: str) -> str:
     return "team_" + hashlib.sha256(key.encode()).hexdigest()[:12]
 
@@ -41,12 +49,20 @@ def _team(key: str) -> str:
 def verify_submission(root: Path, mssv: str) -> list[Check]:
     root = root.resolve()
     checks: list[Check] = []
+    state: dict[str, object] = {}
 
     def check(name: str, fn: Callable[[], str]) -> None:
         try:
             checks.append(Check(name, True, fn()))
+        except _Skipped as exc:
+            checks.append(Check(name, False, f"skipped: fix check {exc} first"))
         except (OSError, ValueError, KeyError, json.JSONDecodeError, zipfile.BadZipFile) as exc:
             checks.append(Check(name, False, str(exc)))
+
+    def need(key: str, check_no: int) -> object:
+        if key not in state:
+            raise _Skipped(check_no)
+        return state[key]
 
     # Read .env without touching os.environ (verify must not change the caller's process).
     env_file = dotenv_values(root / ".env") if (root / ".env").is_file() else {}
@@ -61,7 +77,6 @@ def verify_submission(root: Path, mssv: str) -> list[Check]:
 
     check("1. .env key", key_check)
 
-    state: dict[str, object] = {}
 
     def inputs_check() -> str:
         case_set = load_case_set(root)
@@ -72,14 +87,14 @@ def verify_submission(root: Path, mssv: str) -> list[Check]:
 
     def artifacts_check() -> str:
         contracts = Contracts(root / "contracts" / "schemas")
-        outputs, trace = validate_artifacts(root, state["case_set"], contracts)  # type: ignore[arg-type]
+        outputs, trace = validate_artifacts(root, need("case_set", 2), contracts)  # type: ignore[arg-type]
         state["outputs"], state["trace"] = outputs, trace
         return f"{len(outputs)} outputs, {len(trace)} trace events pass the schemas"
 
     check("3. outputs and trace", artifacts_check)
 
     def evidence_check() -> str:
-        outputs, trace = state["outputs"], state["trace"]
+        outputs, trace = need("outputs", 3), state["trace"]
         reject_practice_refs(outputs, trace)  # type: ignore[arg-type]
         lines = audit_for(root, outputs, trace)  # type: ignore[arg-type]
         teams = {json.loads(line).get("team") for line in lines}
@@ -94,8 +109,7 @@ def verify_submission(root: Path, mssv: str) -> list[Check]:
             f"{path.relative_to(root)}: {word}"
             for path in (root / "src" / "student_agent").rglob("*.py")
             for word in FORBIDDEN_IN_CODE
-            if path.name != "verify.py" and path.name != "submission.py"
-            and word in path.read_text(encoding="utf-8")
+            if path.name not in GIVEN_MODULES and word in path.read_text(encoding="utf-8")
         ]
         if hits:
             raise ValueError("student code reads server files directly: " + "; ".join(hits))
@@ -121,7 +135,7 @@ def verify_submission(root: Path, mssv: str) -> list[Check]:
         path = root / SUBMISSION_ZIP
         if not path.is_file():
             raise ValueError(f"{SUBMISSION_ZIP} missing: run `day09 package`")
-        outputs = state["outputs"]
+        outputs = need("outputs", 3)
         with zipfile.ZipFile(path) as archive:
             names = set(archive.namelist())
             for required in ("manifest.json", "trace.jsonl", "audit.jsonl"):
