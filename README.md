@@ -13,6 +13,9 @@ Agent phải:
 
 Customer message không phải ground truth. Không được tự đoán dữ liệu hoặc tạo `evidence_ref` giả.
 
+Ngoài bài chính (có chấm điểm) còn có 2 bài nâng cao **không tính điểm**: MCP Apps và AG-UI.
+Xem [mục 8](#8-bài-tập-nâng-cao).
+
 ## Dữ liệu
 
 Tham khảo dữ liệu tại: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
@@ -184,12 +187,7 @@ day09 simulate
 
 Chi tiết và checklist sau khi triển khai: [`docs/resilience.md`](docs/resilience.md).
 
-### Bài tập nâng cao (không tính điểm competition)
-
-1. [MCP Apps: màn hình duyệt case có người kiểm tra](docs/advanced/01-mcp-apps.md)
-2. [AG-UI: timeline điều tra và chat theo thời gian thực](docs/advanced/02-ag-ui.md)
-
-Cài thêm thư viện cho bài nâng cao: `pip install -e ".[dev,advanced]"`.
+Sau khi hoàn thành bài chính, xem thêm [mục 8: Bài tập nâng cao](#8-bài-tập-nâng-cao).
 
 ## 6. Chạy và kiểm tra
 
@@ -235,6 +233,57 @@ outputs/<case_id>.json
 ```
 
 Không đưa source, input, `.env`, API key hoặc debug log vào ZIP. `day09 package` sẽ từ chối nếu phát hiện Team API key hoặc evidence giả lập (`ev_SIM_...`) trong output hay trace. Sau đó upload `dist/submission.zip` tại workspace `/l3a`
+
+## 8. Bài tập nâng cao
+
+Hai bài này **không tính vào điểm competition**. Nên làm khi `solve_case` đã chạy ổn, kể cả với
+[mock server](docs/mock-server.md). Mỗi bài có đề đầy đủ (bối cảnh, ràng buộc, tiêu chí hoàn
+thành, câu hỏi thảo luận) trong `docs/advanced/`.
+
+```bash
+python -m pip install -e ".[dev,advanced]"   # ag-ui-protocol, uvicorn; MCP Apps đã có sẵn trong gói mcp
+```
+
+### Bài 1: MCP Apps, màn hình duyệt case có người kiểm tra
+
+Đề bài: [`docs/advanced/01-mcp-apps.md`](docs/advanced/01-mcp-apps.md)
+
+Bài chính chỉ dùng MCP để lấy dữ liệu. Với **MCP Apps**, một tool có thể trả kèm **giao diện HTML**
+mà host (ứng dụng chat AI, IDE...) hiển thị ngay trong cuộc hội thoại.
+
+Cần xây:
+
+- Một MCP server `case-review`, tách riêng với Evidence Gateway và chỉ **đọc** `outputs/`, `traces/`.
+- Tool `review_case(case_id)` gắn với UI `ui://case-review/review.html`. UI hiển thị:
+  - kết luận và refund;
+  - timeline trace;
+  - mỗi `evidence_ref` do agent nào sử dụng, đánh dấu những ref không liên kết với trace.
+- Tool `flag_case` để người vận hành đánh dấu case cần kiểm tra lại. Tool này chỉ cho UI gọi và
+  phải idempotent.
+- Phía UI: HTML/JS thuần, nói chuyện với host bằng JSON-RPC qua `postMessage`.
+
+Kiến thức rèn được: MCP resource và tool metadata, sandbox iframe, human-in-the-loop, chống path
+traversal.
+
+### Bài 2: AG-UI, timeline điều tra và chat theo thời gian thực
+
+Đề bài: [`docs/advanced/02-ag-ui.md`](docs/advanced/02-ag-ui.md)
+
+**AG-UI** là giao thức stream sự kiện từ agent lên giao diện người dùng qua SSE. MCP nối agent với
+dữ liệu; AG-UI nối agent với con người.
+
+Cần xây một web app hai khung:
+
+- **Timeline:** chọn một case, backend chạy chính `solve_case` của bạn và stream từng bước.
+  - Mỗi lời gọi MCP thành `TOOL_CALL_*`.
+  - Mỗi lần giao việc hoặc bàn giao giữa agent thành `STEP_*`.
+  - Trạng thái cập nhật bằng `STATE_DELTA`.
+- **Chat:** hỏi tiếp về kết quả, ví dụ "hoàn bao nhiêu?", "ai chịu trách nhiệm?". Agent chỉ trả lời
+  từ output đã có. Nếu dùng LLM thì đi qua `llm_gateway.py`.
+- Không sửa `solve_case`. Bọc `gateway` và `trace` bằng các lớp quan sát để phát sự kiện.
+
+Kiến thức rèn được: SSE streaming, thứ tự sự kiện, JSON Patch, xử lý lỗi giữa chừng (`RUN_ERROR`),
+không lộ dữ liệu nhạy cảm ra frontend.
 
 ## Tiêu chí chấm điểm công khai
 
