@@ -13,8 +13,8 @@ Bài nộp cá nhân. Hạn **23:59 ngày 12/12/2026 (UTC+7)**, trừ khi Key Co
 |---|---|
 | `src/student_agent/workflow.py` | Code `solve_case` và các module bạn thêm |
 | `ARCHITECTURE.md` | Mô tả thiết kế, không còn `TODO` |
-| `results/runs.csv` | Do `day09 run` sinh ra: số đo mọi lần chạy, ít nhất 3 điều kiện |
-| `submission/submission.zip` | Do `day09 package` sinh ra: `manifest.json`, `trace.jsonl`, `audit.jsonl`, `outputs/` |
+| `results/runs.csv` | Do `day26 run` sinh ra: số đo mọi lần chạy, ít nhất 3 điều kiện |
+| `submission/submission.zip` | Do `day26 package` sinh ra: `manifest.json`, `trace.jsonl`, `audit.jsonl`, `outputs/` |
 | `report/individual/<MSSV>_<HoTen>.md` | Báo cáo theo [mẫu](report/individual/TEMPLATE.md) |
 | Bonus (nếu làm) | Code bài nâng cao trong `advanced/`, có README ngắn cách chạy |
 
@@ -25,13 +25,13 @@ Bài nộp cá nhân. Hạn **23:59 ngày 12/12/2026 (UTC+7)**, trừ khi Key Co
 
 ```sh
 pytest -q
-day09 mock-server                 # terminal riêng, KHÔNG --fault-rate
-day09 run --note "final"          # bài được chấm theo output của lần chạy cuối
-day09 package
-day09 verify --mssv <MSSV>
+day26 mock-server                 # terminal riêng, KHÔNG --fault-rate
+day26 run --note "final"          # bài được chấm theo output của lần chạy cuối
+day26 package
+day26 verify --mssv <MSSV>
 ```
 
-`day09 verify` in `[PASS]` hoặc `[FAIL]` cho 9 mục: key, dữ liệu, output và trace, provenance của
+`day26 verify` in `[PASS]` hoặc `[FAIL]` cho 9 mục: key, dữ liệu, output và trace, provenance của
 evidence, không đọc file của server, số lần chạy thí nghiệm, ZIP nộp bài, báo cáo, ARCHITECTURE.md.
 Sửa hết mục FAIL trước khi nộp.
 

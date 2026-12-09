@@ -6,7 +6,7 @@ set -eu
 
 DATA_VERSION="v1"
 ASSET="day26-cases-${DATA_VERSION}.zip"
-SHA256="54b45e7e675fba883af270170caa22aff14a77978fe78c6da02ec2ce8523277b"
+SHA256="044202732154a06308149616d6823bb31b37e32ce8597c6d711e118787e441eb"
 URL="https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/download/data-${DATA_VERSION}/${ASSET}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -35,8 +35,8 @@ command -v unzip >/dev/null 2>&1 || { echo "Cần cài unzip." >&2; exit 1; }
 unzip -oq "$TMP/$ASSET" -d "$ROOT"
 echo "Đã giải nén vào $ROOT: case-set.json, inputs/, mock-data/world.json"
 
-if command -v day09 >/dev/null 2>&1; then
-  (cd "$ROOT" && day09 validate-inputs)
+if command -v day26 >/dev/null 2>&1; then
+  (cd "$ROOT" && day26 validate-inputs)
 else
-  echo "Kích hoạt .venv rồi chạy: day09 validate-inputs"
+  echo "Kích hoạt .venv rồi chạy: day26 validate-inputs"
 fi

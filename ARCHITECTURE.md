@@ -44,7 +44,7 @@ Mô tả cách validate MCP response, lưu `evidence_ref`, map evidence vào cla
 | Source conflict | TODO | TODO | TODO |
 | Invalid specialist result | TODO | TODO | TODO |
 
-Kiểm thử offline: `day09 simulate` và `pytest` (xem `docs/resilience.md`).
+Kiểm thử offline: `day26 simulate` và `pytest` (xem `docs/resilience.md`).
 
 Retry phải có giới hạn và idempotent. Không chuyển missing evidence thành dữ liệu phỏng đoán.
 

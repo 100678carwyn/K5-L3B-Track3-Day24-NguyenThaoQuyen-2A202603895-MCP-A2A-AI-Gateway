@@ -61,7 +61,7 @@ Bản đầy đủ: [RULES.md](RULES.md).
 
 > [!IMPORTANT]
 > - **Chỉ lấy dữ liệu qua MCP.** Không đọc `mock-data/world.json` hay `audit.jsonl` trong code.
-> - **Mỗi `evidence_ref` phải do server cấp cho key của bạn.** `day09 package` và `day09 verify`
+> - **Mỗi `evidence_ref` phải do server cấp cho key của bạn.** `day26 package` và `day26 verify`
 >   từ chối ref bịa, ref của lần chạy khác hoặc của người khác.
 > - **Ghi dự đoán trước khi chạy thí nghiệm** (commit dự đoán trước), rồi đối chiếu với số đo.
 > - **Mọi so sánh phải nêu metric và điều kiện**, ví dụ "fault-rate 0,2: 3 case fallback, 41
@@ -75,7 +75,7 @@ Bản đầy đủ: [RULES.md](RULES.md).
 |---|---|---|
 | Dữ liệu | Bộ case theo cấu trúc dữ liệu Olist (Kaggle), có bổ sung các tình huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn | Dữ liệu vận hành thật của một sàn |
 | Khiếu nại | Lời khách sinh tự động từ mẫu câu, tiếng Anh | Tin nhắn thật, nhiều ngôn ngữ, mơ hồ |
-| Evidence Gateway | MCP server chạy trên máy bạn (`day09 mock-server`), lỗi tiêm theo `--fault-rate` | Hệ thống nhiều dịch vụ, lỗi mạng và lỗi dữ liệu thật |
+| Evidence Gateway | MCP server chạy trên máy bạn (`day26 mock-server`), lỗi tiêm theo `--fault-rate` | Hệ thống nhiều dịch vụ, lỗi mạng và lỗi dữ liệu thật |
 | Chấm điểm | Scorer so với đáp án của bộ case | Đánh giá của nhân viên chăm sóc khách hàng |
 
 ## Bước 0 · Cài đặt và tải dữ liệu (15 phút)
@@ -123,9 +123,9 @@ Kiểm tra:
 
 ```sh
 pytest -q
-day09 validate-inputs            # OK: l3a / mock-olist-v1 / 100 cases
-day09 mock-server                # terminal riêng, để chạy suốt buổi
-day09 mcp-tools                  # liệt kê 9 tool
+day26 validate-inputs            # OK: l3a / mock-olist-v1 / 100 cases
+day26 mock-server                # terminal riêng, để chạy suốt buổi
+day26 mcp-tools                  # liệt kê 9 tool
 ```
 
 ## Bước 1 · Dùng MCP Evidence Gateway
@@ -154,7 +154,7 @@ trace.emit(
 Quy tắc:
 
 - luôn truyền đúng `case_id`; không dùng evidence chéo case;
-- lấy tên tool bằng `day09 mcp-tools`, không đoán;
+- lấy tên tool bằng `day26 mcp-tools`, không đoán;
 - không sửa hay tự tạo `evidence_ref`; chỉ trích dẫn evidence thật sự hỗ trợ kết luận;
 - entity không tồn tại vẫn trả evidence với `data.found=false`: đó là **bằng chứng của sự vắng
   mặt**, dùng khi kết luận `insufficient_evidence`.
@@ -207,11 +207,11 @@ lượng class; điểm dựa trên kết quả, evidence và sự phối hợp 
 Chạy và kiểm tra:
 
 ```sh
-day09 run --note "fault=0"       # ghi số đo vào results/runs.csv
-day09 validate
+day26 run --note "fault=0"       # ghi số đo vào results/runs.csv
+day26 validate
 ```
 
-`day09 run` in ra:
+`day26 run` in ra:
 
 ```text
 MCP stats: {"requests": ..., "server_calls": ..., "cache_hits": ..., "retries": ..., "failures": {...}}
@@ -227,12 +227,12 @@ Fallback cases: N [...]
 Ghi dự đoán vào mục 0 của báo cáo và **commit trước khi chạy**. Với mỗi `F` ∈ {0; 0,05; 0,2}:
 
 ```sh
-day09 mock-server --fault-rate F         # khởi động lại server với F mới
-day09 run --note "fault=F"
+day26 mock-server --fault-rate F         # khởi động lại server với F mới
+day26 run --note "fault=F"
 ```
 
 So sánh `retries`, `failures`, `fallback_cases` giữa 3 điều kiện trong `results/runs.csv`. Chạy thêm
-`day09 simulate` để so hệ naive với hệ resilient trên các kịch bản lỗi giả lập.
+`day26 simulate` để so hệ naive với hệ resilient trên các kịch bản lỗi giả lập.
 
 > [!IMPORTANT]
 > Bài nộp được chấm theo `outputs/` của **lần chạy cuối**. Sau thí nghiệm, khởi động lại server
@@ -240,8 +240,8 @@ So sánh `retries`, `failures`, `fallback_cases` giữa 3 điều kiện trong `
 > bị 0 điểm:
 >
 > ```sh
-> day09 mock-server                 # fault-rate 0
-> day09 run --note "final"
+> day26 mock-server                 # fault-rate 0
+> day26 run --note "final"
 > ```
 
 ## Bước 4 · Báo cáo, đóng gói, nộp
@@ -249,12 +249,12 @@ So sánh `retries`, `failures`, `fallback_cases` giữa 3 điều kiện trong `
 1. Điền `ARCHITECTURE.md` (không còn chữ `TODO`).
 2. Chép [mẫu báo cáo](report/individual/TEMPLATE.md) thành `report/individual/<MSSV>_<HoTen>.md` và
    điền số đo.
-3. Chạy lần cuối với server không lỗi (`day09 mock-server`, rồi `day09 run --note "final"`).
+3. Chạy lần cuối với server không lỗi (`day26 mock-server`, rồi `day26 run --note "final"`).
 4. Đóng gói và tự kiểm tra:
 
    ```sh
-   day09 package                    # tạo submission/submission.zip, kèm audit của các ref đã trích dẫn
-   day09 verify --mssv <MSSV>       # mọi mục phải PASS
+   day26 package                    # tạo submission/submission.zip, kèm audit của các ref đã trích dẫn
+   day26 verify --mssv <MSSV>       # mọi mục phải PASS
    ```
 
 5. Push lên fork và nộp link trên LMS theo [SUBMISSION.md](SUBMISSION.md).
@@ -305,14 +305,14 @@ với con người. Bạn xây web app hai khung:
 | Lệnh | Việc |
 |---|---|
 | `sh scripts/download_data.sh` | Tải và giải nén bộ case |
-| `day09 validate-inputs` | Kiểm bộ case |
-| `day09 mock-server [--fault-rate F] [--port P]` | Chạy MCP Evidence Gateway |
-| `day09 mcp-tools` | Liệt kê tool |
-| `day09 run --note "..."` | Chạy `solve_case` cho 100 case, ghi `results/runs.csv` |
-| `day09 validate` | Kiểm output và trace theo schema |
-| `day09 simulate` | Giả lập lỗi MCP/LLM, so naive với resilient (không cần mạng) |
-| `day09 package` | Tạo `submission/submission.zip` |
-| `day09 verify --mssv <MSSV>` | Kiểm toàn bộ trước khi nộp |
+| `day26 validate-inputs` | Kiểm bộ case |
+| `day26 mock-server [--fault-rate F] [--port P]` | Chạy MCP Evidence Gateway |
+| `day26 mcp-tools` | Liệt kê tool |
+| `day26 run --note "..."` | Chạy `solve_case` cho 100 case, ghi `results/runs.csv` |
+| `day26 validate` | Kiểm output và trace theo schema |
+| `day26 simulate` | Giả lập lỗi MCP/LLM, so naive với resilient (không cần mạng) |
+| `day26 package` | Tạo `submission/submission.zip` |
+| `day26 verify --mssv <MSSV>` | Kiểm toàn bộ trước khi nộp |
 
 ## Bản đồ repo
 
@@ -325,7 +325,7 @@ src/evidence_mock/              MCP Evidence Gateway chạy local (không sửa)
 contracts/                      JSON Schema của output, trace, evidence (không sửa)
 scripts/                        download_data.sh / .ps1
 report/individual/              mẫu báo cáo; báo cáo của bạn
-results/runs.csv                số đo của mỗi lần `day09 run` (commit cùng bài)
+results/runs.csv                số đo của mỗi lần `day26 run` (commit cùng bài)
 submission/submission.zip       bài nộp (commit cùng bài)
 docs/                           hướng dẫn gateway, độ bền, bài nâng cao, đọc thêm
 ```
@@ -337,13 +337,13 @@ docs/                           hướng dẫn gateway, độ bền, bài nâng 
 |---|---|---|
 | `MCP_API_KEY must look like sk-team-...` | chưa sửa `.env`, hoặc key ngắn | `MCP_API_KEY=sk-team-<MSSV>_<chuỗi>`, phần sau `sk-team-` ≥ 16 ký tự |
 | `case-set.json` / `world.json not found` | chưa tải dữ liệu | `sh scripts/download_data.sh` |
-| `address already in use` khi chạy `mock-server` | cổng 8001 đang bị chương trình khác dùng | `day09 mock-server --port 8011` và sửa `MCP_ENDPOINT` cho khớp |
-| `MCPError: Not Found` hoặc `Connection refused` | server chưa chạy, hoặc `MCP_ENDPOINT` trỏ sai cổng | bật `day09 mock-server`, kiểm `MCP_ENDPOINT` |
+| `address already in use` khi chạy `mock-server` | cổng 8001 đang bị chương trình khác dùng | `day26 mock-server --port 8011` và sửa `MCP_ENDPOINT` cho khớp |
+| `MCPError: Not Found` hoặc `Connection refused` | server chưa chạy, hoặc `MCP_ENDPOINT` trỏ sai cổng | bật `day26 mock-server`, kiểm `MCP_ENDPOINT` |
 | `Server returned an error response` | sai key | key trong `.env` phải khớp lúc khởi động server; sửa `.env` thì khởi động lại server |
 | `NotImplementedError: Implement the L3A ...` | chưa viết `solve_case` | bình thường trên bản đề |
-| `cited evidence refs are not in mock-data/audit.jsonl` | xoá audit, đổi key, hoặc ref tự tạo | chạy lại `day09 run` rồi `day09 package` |
-| `verify` báo `workflow.py changed after the last run` | sửa code sau lần chạy cuối | `day09 run --note "..."` rồi `day09 package` lại |
-| PowerShell chặn `Activate.ps1` | chính sách chạy script | dùng thẳng `.\.venv\Scripts\day09.exe` |
+| `cited evidence refs are not in mock-data/audit.jsonl` | xoá audit, đổi key, hoặc ref tự tạo | chạy lại `day26 run` rồi `day26 package` |
+| `verify` báo `workflow.py changed after the last run` | sửa code sau lần chạy cuối | `day26 run --note "..."` rồi `day26 package` lại |
+| PowerShell chặn `Activate.ps1` | chính sách chạy script | dùng thẳng `.\.venv\Scripts\day26.exe` |
 
 </details>
 

@@ -21,7 +21,7 @@
 
 - `solve_case` chỉ được dùng `case` (input), `gateway` và `trace`.
 - Không đọc `mock-data/world.json`, `mock-data/audit.jsonl` hay bất kỳ file nào của server trong
-  code. `day09 verify` kiểm điều này.
+  code. `day26 verify` kiểm điều này.
 - Không sửa, tự tạo hay chép `evidence_ref`. Mỗi ref phải nằm trong audit và do server cấp cho key
   của bạn.
 - Không sửa tay `outputs/`, `traces/`, `results/runs.csv`, `mock-data/audit.jsonl` hay
@@ -31,7 +31,7 @@
 
 - Ghi dự đoán vào mục 0 của báo cáo và **commit trước khi chạy**. Coach đối chiếu thời gian commit
   với cột `at` trong `results/runs.csv`. Dự đoán sai mà giải thích đúng vẫn đủ điểm.
-- Mỗi lần `day09 run` ghi `--note` mô tả điều kiện, ví dụ `--note "fault=0.05"`.
+- Mỗi lần `day26 run` ghi `--note` mô tả điều kiện, ví dụ `--note "fault=0.05"`.
 - Chạy lại sau khi đã xem kết quả thì ghi lý do trong báo cáo. `results/runs.csv` giữ mọi lần chạy.
 
 ## Mô phỏng

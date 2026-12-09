@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-WORLD_VERSION = "day09-mock-world-v1"
+WORLD_VERSION = "day26-mock-world-v1"
 TABLES = (
     "orders", "items", "payments", "shipments", "refunds",
     "sellers", "customers", "products", "policies", "case_scopes",

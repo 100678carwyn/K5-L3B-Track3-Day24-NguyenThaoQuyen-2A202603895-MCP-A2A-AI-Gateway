@@ -34,9 +34,9 @@ Giải thích bằng số (nêu metric và điều kiện cho mọi so sánh):
 - Vì sao `server_calls` lớn hơn `requests` khi có lỗi, và lớn hơn bao nhiêu? <điền>
 - Case nào bị fallback ở `fault=0.2`, và điều đó ảnh hưởng gì tới kết luận của case? <điền>
 
-## 2. Naive so với resilient (`day09 simulate`)
+## 2. Naive so với resilient (`day26 simulate`)
 
-<điền bảng kết quả `day09 simulate`>
+<điền bảng kết quả `day26 simulate`>
 
 Một kịch bản naive crash hoặc gọi trùng, và cơ chế nào trong `resilience.py` sửa nó: <điền>
 

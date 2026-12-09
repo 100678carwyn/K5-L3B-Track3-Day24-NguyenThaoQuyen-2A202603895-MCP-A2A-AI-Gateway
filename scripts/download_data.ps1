@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 
 $DataVersion = "v1"
 $Asset = "day26-cases-$DataVersion.zip"
-$Sha256 = "54b45e7e675fba883af270170caa22aff14a77978fe78c6da02ec2ce8523277b"
+$Sha256 = "044202732154a06308149616d6823bb31b37e32ce8597c6d711e118787e441eb"
 $Url = "https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/download/data-$DataVersion/$Asset"
 
 $Root = Split-Path -Parent $PSScriptRoot
@@ -20,4 +20,4 @@ if ($Actual -ne $Sha256) {
 Expand-Archive -Path $Tmp -DestinationPath $Root -Force
 Remove-Item $Tmp
 Write-Host "Đã giải nén vào ${Root}: case-set.json, inputs\, mock-data\world.json"
-Write-Host "Tiếp theo: .\.venv\Scripts\day09.exe validate-inputs"
+Write-Host "Tiếp theo: .\.venv\Scripts\day26.exe validate-inputs"
