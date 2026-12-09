@@ -140,7 +140,7 @@ def _mock_server(root: Path, args: argparse.Namespace) -> None:
 
 
 def parser() -> argparse.ArgumentParser:
-    result = argparse.ArgumentParser(description="Day26 L3A student workflow")
+    result = argparse.ArgumentParser(description="Day24 L3A student workflow")
     result.add_argument("--root", default=".", help="repository root (default: current directory)")
     commands = result.add_subparsers(dest="command", required=True)
     commands.add_parser("validate-inputs", help="validate case-set.json and all 100 inputs")

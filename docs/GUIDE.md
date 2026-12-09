@@ -1,4 +1,4 @@
-# Hướng dẫn làm bài · Day 26 · Track 3
+# Hướng dẫn làm bài · Day 24 · Track 3
 
 Tài liệu này đi từ đề bài tới một `solve_case` chạy được. Đọc phần
 [Kiến trúc hệ thống](../README.md#kiến-trúc-hệ-thống) trong README trước để có bức tranh chung.
@@ -25,7 +25,7 @@ Mọi kết luận phải dựa trên evidence lấy qua MCP.
 
 ```json
 {
-  "schema_version": "day26-l3a-output-v2",
+  "schema_version": "day24-l3a-output-v2",
   "case_id": "L3A_MOCK_030",
   "assessment": {"primary_issue": "<1 trong 11 loại>", "case_status": "action_required | no_action | needs_investigation", "confidence": 0.0},
   "affected_entities": {"order_ids": [], "item_ids": [], "seller_ids": [], "payment_references": [], "shipment_ids": []},
@@ -44,7 +44,7 @@ Mọi kết luận phải dựa trên evidence lấy qua MCP.
 }
 ```
 
-`day26 validate` báo ngay field nào sai schema.
+`day24 validate` báo ngay field nào sai schema.
 
 ## 2. Mười một loại vấn đề
 
@@ -154,7 +154,7 @@ Kiểm không qua thì **hạ cấp** kết luận, không cố "sửa" cho đ�
 
 ## 7. Cách làm từng vòng
 
-1. Viết order agent + nhánh `insufficient_evidence`, chạy `day26 run`, `day26 validate`.
+1. Viết order agent + nhánh `insufficient_evidence`, chạy `day24 run`, `day24 validate`.
 2. Thêm payment agent (3 loại thanh toán), chạy lại.
 3. Thêm refund, shipment, policy; thêm `data_conflicts`.
 4. Thêm verifier. Mở vài file trong `outputs/` và `traces/` so với lời khách.
