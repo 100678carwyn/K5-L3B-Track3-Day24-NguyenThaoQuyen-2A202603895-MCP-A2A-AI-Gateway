@@ -1,4 +1,4 @@
-# K4 L3A — Multi-Agent MCP + A2A
+# Day 26 — Multi-Agent MCP + AI Gateway
 
 ## Mục tiêu
 
@@ -7,18 +7,21 @@ Xây dựng hệ thống multi-agent điều tra khiếu nại thương mại đ
 Agent phải:
 
 - đọc yêu cầu của khách hàng;
-- lấy dữ liệu có thẩm quyền qua MCP Evidence Gateway;
+- lấy dữ liệu có thẩm quyền qua MCP Evidence Gateway (chạy local, xem mục 2);
 - phối hợp giữa các agent để đưa ra kết luận;
 - tạo output và trace đúng public contract.
 
 Customer message không phải ground truth. Không được tự đoán dữ liệu hoặc tạo `evidence_ref` giả.
 
-Ngoài bài chính (có chấm điểm) còn có 2 bài nâng cao **không tính điểm**: MCP Apps và AG-UI.
+Ngoài bài chính còn có 2 bài nâng cao **không bắt buộc**: MCP Apps và AG-UI.
 Xem [mục 8](#8-bài-tập-nâng-cao).
 
 ## Dữ liệu
 
-Tham khảo dữ liệu tại: https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce
+Các case được dựng từ đơn hàng thật của bộ dữ liệu Olist
+(https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce, giấy phép CC BY-NC-SA 4.0). Một số
+tình huống mà Olist không có (refund, trừ tiền trùng, thu thừa, xung đột dữ liệu) được bổ sung.
+Tiền tệ là BRL.
 
 ## Quy tắc đặt tên
 
@@ -44,28 +47,13 @@ day09 --help
 day09 simulate   # giả lập lỗi MCP/LLM: so sánh naive và resilient
 ```
 
-## 2. Đăng ký team
+## 2. Lấy dữ liệu
 
-1. Mở `/register` trên Competition Workspace.
-2. Điền tên team, mã học viên và các thành viên.
-3. Nhập registration code của lớp.
-4. Lưu Team API Key dạng `sk-team-...` được hiển thị sau khi đăng ký.
-
-Điền thông tin thật vào `.env`:
-
-```dotenv
-COMPETITION_API_URL=http://127.0.0.1:8081
-COMPETITION_TEAM_API_KEY=sk-team-your_key
-MCP_ENDPOINT=http://127.0.0.1:8001/mcp
-```
-
-## 3. Tải input
-
-Tải ZIP input **L3A** từ GitHub Release và giải nén vào root repo:
+Tải `l3a-mock-inputs-<version>.zip` ở mục **Releases** của repo này, rồi giải nén vào root repo:
 
 ```bash
-unzip l3a-inputs-<version>.zip -d .
-day09 validate-inputs
+unzip l3a-mock-inputs-<version>.zip -d .
+day09 validate-inputs        # OK: l3a / <version> / 100 cases
 ```
 
 Cấu trúc đúng:
@@ -73,20 +61,38 @@ Cấu trúc đúng:
 ```text
 case-set.json
 inputs/
-├── L3A_CASE_001.json
+├── L3A_MOCK_001.json
 ├── ...
-└── L3A_CASE_100.json
+└── L3A_MOCK_100.json
+mock-data/
+└── world.json               # dữ liệu cho Evidence Gateway local, không có đáp án
 ```
 
-### Luyện tập offline với mock MCP server
+## 3. Chạy MCP Evidence Gateway
 
-Khi chưa có (hoặc mất kết nối) Evidence Gateway thật, dùng bộ case mock dựng từ dữ liệu Olist và
-chạy `day09 mock-server` ở local. Mock có cùng giao thức và evidence contract với server thật,
-nhưng ref `ev_MOCK_...` **không nộp được**. Hướng dẫn: [`docs/mock-server.md`](docs/mock-server.md).
+Bài tập dùng một MCP server chạy ngay trên máy bạn. Trong `.env`, đặt key nhận diện bạn trong audit
+log, theo dạng `sk-team-<mã học viên>_<chuỗi tuỳ ý>` (phần sau `sk-team-` dài ít nhất 16 ký tự):
+
+```dotenv
+MCP_API_KEY=sk-team-<mã học viên>_<chuỗi tuỳ ý>
+MCP_ENDPOINT=http://127.0.0.1:8001/mcp
+```
+
+Chạy server ở một terminal riêng và để nó chạy trong suốt quá trình làm bài:
+
+```bash
+day09 mock-server                      # http://127.0.0.1:8001/mcp
+day09 mock-server --fault-rate 0.05    # tuỳ chọn: 5% lời gọi lỗi, để kiểm tra retry/fallback
+```
+
+Mọi lời gọi được ghi vào `mock-data/audit.jsonl`. Khi đóng gói, file này được dùng để chứng minh
+mỗi `evidence_ref` bạn trích dẫn là do server cấp. Đừng xoá hoặc sửa nó.
+Chi tiết về tool và hành vi lỗi: [`docs/mock-server.md`](docs/mock-server.md).
 
 ## 4. Sử dụng MCP
 
-MCP Gateway cung cấp evidence về order, item, payment, shipment, seller và policy. Mọi call sẽ được server audit nên mọi người lưu ý config đúng để đảm bảo quyền lợi
+MCP Gateway cung cấp evidence về order, item, payment, shipment, refund, seller, customer, product
+và policy. Mọi lời gọi đều được audit.
 
 Xem các tool hiện có:
 
@@ -168,7 +174,8 @@ Gợi ý có thể tổ chức các vai trò:
 - policy agent;
 - verifier.
 
-Competition không chấm tên framework hay số lượng class. Scorer đánh giá kết quả, evidence và sự phối hợp thể hiện trong trace.
+Bài không chấm tên framework hay số lượng class. Bài được đánh giá dựa trên kết quả, evidence và sự
+phối hợp thể hiện trong trace.
 
 Hoàn thiện mô tả thiết kế trong `ARCHITECTURE.md`.
 
@@ -213,7 +220,7 @@ Fallback cases: N [...]
 - `server_calls` < `requests` nghĩa là idempotency đang giảm số lần gọi thừa.
 - `Fallback cases` > 0: xem dòng `FALLBACK <case_id>: ...` trong stderr. Fallback giữ cho lần chạy
   không dừng, nhưng case thiếu evidence bắt buộc vẫn có thể bị 0 điểm.
-- Lần chạy thật đầu tiên: dùng các thông báo lỗi thật để cập nhật `TRANSIENT_MARKERS` /
+- Gặp thông báo lỗi chưa được phân loại: bổ sung vào `TRANSIENT_MARKERS` /
   `NOT_FOUND_MARKERS` trong `src/student_agent/resilience.py`.
 
 Nếu output pass schema nhưng điểm thấp, cần kiểm tra lại semantic, evidence, consistency, confidence và workflow — schema chỉ là một phần nhỏ của điểm.
@@ -224,20 +231,33 @@ Nếu output pass schema nhưng điểm thấp, cần kiểm tra lại semantic,
 day09 package --output dist/submission.zip
 ```
 
-ZIP chỉ được chứa:
+ZIP chỉ chứa:
 
 ```text
 manifest.json
 trace.jsonl
+audit.jsonl              # bản ghi audit của các evidence_ref bạn đã trích dẫn
 outputs/<case_id>.json
 ```
 
-Không đưa source, input, `.env`, API key hoặc debug log vào ZIP. `day09 package` sẽ từ chối nếu phát hiện Team API key hoặc evidence giả lập (`ev_SIM_...`) trong output hay trace. Sau đó upload `dist/submission.zip` tại workspace `/l3a`
+`day09 package` sẽ từ chối nếu:
+
+- output hoặc trace có API key;
+- có evidence giả lập từ `day09 simulate` (`ev_SIM_...`);
+- có `evidence_ref` không có trong `mock-data/audit.jsonl` (ref bịa, hoặc lấy từ một lần chạy
+  server khác).
+
+Nộp bài:
+
+1. Push code lên repo fork của bạn (giữ nguyên tên repo), gồm `src/student_agent/workflow.py` và
+   `ARCHITECTURE.md` đã hoàn thiện.
+2. Nộp file `dist/submission.zip` cùng link repo theo kênh giảng viên hướng dẫn.
+
+Không đưa `.env`, input hay debug log vào repo hoặc ZIP.
 
 ## 8. Bài tập nâng cao
 
-Hai bài này **không tính vào điểm competition**. Nên làm khi `solve_case` đã chạy ổn, kể cả với
-[mock server](docs/mock-server.md). Mỗi bài có đề đầy đủ (bối cảnh, ràng buộc, tiêu chí hoàn
+Hai bài này **không bắt buộc**. Nên làm khi `solve_case` đã chạy ổn. Mỗi bài có đề đầy đủ (bối cảnh, ràng buộc, tiêu chí hoàn
 thành, câu hỏi thảo luận) trong `docs/advanced/`.
 
 ```bash
@@ -285,7 +305,7 @@ Cần xây một web app hai khung:
 Kiến thức rèn được: SSE streaming, thứ tự sự kiện, JSON Patch, xử lý lỗi giữa chừng (`RUN_ERROR`),
 không lộ dữ liệu nhạy cảm ra frontend.
 
-## Tiêu chí chấm điểm công khai
+## Tiêu chí đánh giá
 
 | Thành phần                                     | Trọng số |
 | ---------------------------------------------- | -------: |

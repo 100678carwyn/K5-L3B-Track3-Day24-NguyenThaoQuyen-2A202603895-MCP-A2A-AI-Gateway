@@ -12,7 +12,7 @@ async def solve_case(
     """Implement the L3A coordinator and specialist-agent workflow here.
 
     The starter kit intentionally does not generate a fallback answer: submitting an
-    invented answer or evidence reference would violate the competition contract.
+    invented answer or evidence reference would violate the evidence contract.
 
     ``gateway`` is idempotent and retries transient failures (see resilience.py):
     - ``await gateway.call(...)`` raises ``GatewayError`` when a source stays unreachable;

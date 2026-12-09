@@ -1,6 +1,6 @@
 # Bài tập nâng cao 1: MCP Apps, màn hình duyệt case có người kiểm tra
 
-> Không tính vào điểm competition L3A. Làm sau khi `day09 run` đã chạy ổn với mock server
+> Không bắt buộc. Làm sau khi `day09 run` đã chạy ổn với Evidence Gateway
 > ([docs/mock-server.md](../mock-server.md)).
 
 ## Bối cảnh

@@ -106,15 +106,17 @@ def _mock_server(root: Path, args: argparse.Namespace) -> None:
     from evidence_mock.server import EvidenceService, serve
     from evidence_mock.world import World
 
+    from .config import TEAM_KEY_PATTERN, api_key_from_env
+
     load_dotenv(root / ".env")
     keys = [k.strip() for k in os.getenv("MOCK_TEAM_API_KEYS", "").split(",") if k.strip()]
-    own_key = os.getenv("COMPETITION_TEAM_API_KEY", "").strip()
-    if own_key and own_key != "sk-team-replace_me":
+    own_key = api_key_from_env()
+    if TEAM_KEY_PATTERN.fullmatch(own_key):
         keys.append(own_key)
     if not keys:
         raise ValueError(
-            "no API key for the mock server: set COMPETITION_TEAM_API_KEY in .env "
-            "(any sk-team-... value of 16+ characters) or MOCK_TEAM_API_KEYS"
+            "no API key for the evidence server: set MCP_API_KEY in .env "
+            "(sk-team-<your student id>_<random>, 16+ characters after sk-team-)"
         )
     world_path = (root / args.world).resolve()
     if not world_path.is_file():

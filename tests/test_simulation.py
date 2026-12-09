@@ -63,12 +63,33 @@ def test_report_lists_every_scenario() -> None:
     assert all(s.name in report for s in SCENARIOS)
 
 
-def test_package_rejects_simulated_and_mock_evidence() -> None:
+def test_package_rejects_simulated_but_not_server_evidence() -> None:
     from student_agent.submission import reject_practice_refs
 
-    for ref in ("ev_SIM_" + "a" * 20, "ev_MOCK_" + "b" * 20):
+    simulated = insufficient_evidence_output("CASE_001", reason="X",
+                                             evidence_refs=["ev_SIM_" + "a" * 20])
+    with pytest.raises(ValueError, match="simulated evidence refs"):
+        reject_practice_refs({"CASE_001": simulated}, [])
+    for ref in ("ev_MOCK_" + "b" * 20, "ev_" + "c" * 24):
         output = insufficient_evidence_output("CASE_001", reason="X", evidence_refs=[ref])
-        with pytest.raises(ValueError, match="mock evidence refs"):
-            reject_practice_refs({"CASE_001": output}, [])
-    real = insufficient_evidence_output("CASE_001", reason="X", evidence_refs=["ev_" + "c" * 24])
-    reject_practice_refs({"CASE_001": real}, [])
+        reject_practice_refs({"CASE_001": output}, [])
+
+
+def test_package_ships_only_audit_records_of_cited_refs(tmp_path) -> None:
+    import json
+
+    from student_agent.submission import audit_for
+
+    cited, other = "ev_MOCK_" + "c" * 24, "ev_MOCK_" + "d" * 24
+    (tmp_path / "mock-data").mkdir()
+    (tmp_path / "mock-data" / "audit.jsonl").write_text("\n".join(
+        json.dumps({"evidence_ref": ref, "case_id": "CASE_001"}) for ref in (cited, other)))
+    output = insufficient_evidence_output("CASE_001", reason="X", evidence_refs=[cited])
+    trace = [json.dumps({"case_id": "CASE_001", "evidence_refs": [cited]})]
+    lines = audit_for(tmp_path, {"CASE_001": output}, trace)
+    assert [json.loads(line)["evidence_ref"] for line in lines] == [cited]
+
+    invented = insufficient_evidence_output("CASE_001", reason="X",
+                                            evidence_refs=["ev_MOCK_" + "e" * 24])
+    with pytest.raises(ValueError, match="not in mock-data/audit.jsonl"):
+        audit_for(tmp_path, {"CASE_001": invented}, [])

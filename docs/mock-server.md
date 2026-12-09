@@ -1,40 +1,32 @@
-# Mock MCP Evidence Gateway: luyện tập khi chưa có (hoặc mất kết nối) server thật
+# MCP Evidence Gateway (chạy local)
 
-`day09 mock-server` chạy một MCP server local, nói **đúng giao thức và đúng evidence contract**
-của Evidence Gateway thật:
+`day09 mock-server` là MCP server cung cấp evidence cho bài tập. Server chạy ngay trên máy bạn và
+tuân thủ đầy đủ evidence contract:
 
-- Bearer key `sk-team-...`;
+- xác thực bằng Bearer key (`MCP_API_KEY`);
 - evidence envelope `day09-mcp-evidence-v1`;
 - mỗi lời gọi bị giới hạn trong phạm vi một case;
-- mọi lời gọi được ghi audit.
+- mọi lời gọi được ghi vào audit log.
 
-Dữ liệu là đơn hàng thật của bộ **Olist** (Kaggle), được BTC chọn lọc và tiêm thêm các tình huống
-mà Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn dữ liệu.
+Dữ liệu là đơn hàng thật của bộ **Olist** (Kaggle). Các tình huống mà Olist không có được bổ sung:
+refund, trừ tiền trùng, thu thừa, xung đột nguồn dữ liệu.
 
-> Mock chỉ dùng để luyện tập. Evidence của mock có dạng `ev_MOCK_...` nên **không nộp được**:
-> `day09 package` sẽ từ chối. Trước khi nộp, phải chạy lại `day09 run` với `MCP_ENDPOINT` thật.
+## 1. Lấy dữ liệu
 
-## 1. Lấy dữ liệu mock
-
-Tải `l3a-mock-inputs-<version>.zip` từ GitHub Release, rồi giải nén vào root repo:
+Tải `l3a-mock-inputs-<version>.zip` ở mục Releases của repo, rồi giải nén vào root repo:
 
 ```bash
-unzip l3a-mock-inputs-mock-olist-v1.zip -d .
-day09 validate-inputs        # OK: l3a / mock-olist-v1 / 100 cases
+unzip l3a-mock-inputs-<version>.zip -d .
+day09 validate-inputs        # OK: l3a / <version> / 100 cases
 ```
 
-ZIP chứa `case-set.json`, `inputs/L3A_MOCK_*.json` và `mock-data/world.json`.
-
-**Không có đáp án** trong ZIP. Case mock có cùng 11 nhãn `primary_issue` với bài thật, nhưng
-`case_id`, dữ liệu và cách viết lời khiếu nại khác bài thật.
-
-Khi chuyển sang bài thật, giải nén ZIP input thật đè lên `case-set.json` và `inputs/`.
+ZIP chứa `case-set.json`, `inputs/L3A_MOCK_*.json` và `mock-data/world.json`. ZIP **không chứa đáp án**.
 
 ## 2. Chạy server
 
 ```dotenv
 # .env
-COMPETITION_TEAM_API_KEY=sk-team-mock_local_key_000001   # mock chấp nhận đúng key trong .env
+MCP_API_KEY=sk-team-<mã học viên>_<chuỗi tuỳ ý>   # phần sau sk-team- dài ít nhất 16 ký tự
 MCP_ENDPOINT=http://127.0.0.1:8001/mcp
 ```
 
@@ -44,14 +36,14 @@ day09 mcp-tools                         # terminal 2
 day09 run && day09 validate
 ```
 
-Các tuỳ chọn để luyện retry và fallback:
+Các tuỳ chọn để kiểm tra retry và fallback:
 
 ```bash
 day09 mock-server --fault-rate 0.05     # 5% lời gọi trả lỗi "503 service unavailable"
 day09 mock-server --latency-ms 300      # thêm độ trễ cho mỗi lời gọi
 ```
 
-## 3. Tool của mock
+## 3. Các tool
 
 | Tool | Tham số (ngoài `case_id`) | `domain` |
 | --- | --- | --- |
@@ -65,25 +57,28 @@ day09 mock-server --latency-ms 300      # thêm độ trễ cho mỗi lời gọ
 | `get_product` | `product_id` | product |
 | `get_policy` | `topic`: `refund`, `late_delivery`, `refund_sla`, `payments`, `data_sources` | policy |
 
-Tên tool của server thật **có thể khác**. Luôn lấy danh sách bằng `day09 mcp-tools`, đừng
-hard-code tên tool.
+Luôn lấy danh sách tool bằng `day09 mcp-tools` thay vì hard-code.
 
 ## 4. Hành vi cần biết
 
-| Tình huống | Mock trả về | Code phía học viên xử lý thế nào |
+| Tình huống | Server trả về | Cách xử lý phía học viên |
 | --- | --- | --- |
 | Entity không tồn tại (nhưng thuộc case) | Evidence bình thường, `data.found=false`, có `warnings` | Đây là **bằng chứng của sự vắng mặt**: trích dẫn nó khi kết luận `insufficient_evidence` |
 | Entity thuộc case khác | Tool error `... outside the scope of case ...` | `GatewayError(invalid_request)`, không retry |
 | `--fault-rate` | Tool error `503 service unavailable, try again` | `ResilientGateway` tự retry |
-| Sai hoặc thiếu key | HTTP 401; MCP client báo `Server returned an error response` | Kiểm tra `COMPETITION_TEAM_API_KEY` |
+| Sai hoặc thiếu key | HTTP 401; MCP client báo `Server returned an error response` | Kiểm tra `MCP_API_KEY` |
 
-Audit nằm ở `mock-data/audit.jsonl`, mỗi lời gọi một dòng:
-`team, case_id, tool, args, domain, evidence_ref, outcome`.
+## 5. Audit log
 
-Đây là cách server thật kiểm tra provenance. Hãy đối chiếu `evidence_refs` trong output với file
-này để tự phát hiện ref bịa hoặc ref dùng chéo case.
+Mỗi lời gọi là một dòng trong `mock-data/audit.jsonl`, gồm `team`, `case_id`, `tool`, `args`,
+`domain`, `evidence_ref` và `outcome`.
 
-## 5. Giới hạn
+`day09 package` lấy bản ghi audit của mọi `evidence_ref` bạn trích dẫn và đưa vào `audit.jsonl`
+trong ZIP. Người chấm dùng file này để kiểm tra provenance: ref có do server cấp không, có đúng case
+không, có đúng người không. Vì vậy:
 
-- Mock không có scorer cho học viên. Điểm thật chỉ có trên Competition Workspace.
-- Cache idempotency nằm trong bộ nhớ, và mỗi lần khởi động mock server sinh `run_id` mới.
+- không xoá hoặc sửa `mock-data/audit.jsonl`;
+- nếu đã xoá audit hoặc đổi `MCP_API_KEY`, hãy chạy lại `day09 run` để output trích dẫn ref mới.
+
+Cache idempotency nằm trong bộ nhớ của server. Mỗi lần khởi động lại, server sinh một `run_id` mới,
+nhưng các ref cũ vẫn còn trong audit.

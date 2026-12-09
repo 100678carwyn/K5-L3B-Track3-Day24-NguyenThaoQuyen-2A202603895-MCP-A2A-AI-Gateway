@@ -1,6 +1,6 @@
 # Bài tập nâng cao 2: AG-UI, đưa tiến trình agent lên giao diện theo thời gian thực
 
-> Không tính vào điểm competition L3A. Cần `solve_case` chạy được với mock server
+> Không bắt buộc. Cần `solve_case` chạy được với Evidence Gateway
 > ([docs/mock-server.md](../mock-server.md)).
 
 ## Bối cảnh

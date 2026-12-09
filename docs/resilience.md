@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả các cơ chế có sẵn trong `src/student_agent/` và cách kiểm thử chúng
 **trước khi triển khai** (giả lập offline, không cần key hay input) và **sau khi triển khai**
-(chạy với MCP Gateway thật).
+(chạy với MCP Evidence Gateway: `day09 mock-server`).
 
 ## 1. Các cơ chế
 
@@ -61,7 +61,7 @@ day09 simulate      # bảng so sánh naive vs resilient
 pytest -q           # gồm cả ma trận before/after và mock server
 ```
 
-`simulation.py` có `SimulatedEvidenceGateway` (cùng interface và cùng kiểu lỗi với gateway thật)
+`simulation.py` có `SimulatedEvidenceGateway` (cùng interface và cùng kiểu lỗi với Evidence Gateway)
 và `FakeLLMProvider`. Mỗi kịch bản (scenario) chạy 2 lần: **naive** là cách starter kit đang làm
 (gọi gateway trực tiếp), **resilient** là cách có đủ các cơ chế ở trên.
 
@@ -79,19 +79,19 @@ và `FakeLLMProvider`. Mỗi kịch bản (scenario) chạy 2 lần: **naive** l
 | `llm_bad_json` | **CRASH** | OK qua provider phụ |
 | `llm_all_down` | **CRASH** | FALLBACK về luật |
 
-Tool trong bộ giả lập (`get_order`, `get_payments`, ...) là **tên bịa** để test. Tên thật phải lấy
-bằng `day09 mcp-tools`. Evidence giả lập có tiền tố `ev_SIM_`, và `day09 package` sẽ từ chối
+Tool trong bộ giả lập (`get_order`, `get_payments`, ...) chỉ dùng để test. Tên tool của server phải
+lấy bằng `day09 mcp-tools`. Evidence giả lập có tiền tố `ev_SIM_`, và `day09 package` sẽ từ chối
 nếu ref này lọt vào output hoặc trace.
 
 Muốn thêm kịch bản: thêm một `Scenario(...)` vào `SCENARIOS` và một dòng vào `EXPECTED` trong
 `tests/test_simulation.py`.
 
-## 3. Sau khi triển khai: chạy với gateway thật
+## 3. Sau khi triển khai: chạy với Evidence Gateway
 
-1. `day09 mcp-tools`: lấy tên tool thật.
-2. Chạy thử 1 lần, rồi đọc thông báo lỗi thật trong stderr (dòng `FALLBACK <case>: ...`). Cập
+1. Chạy `day09 mock-server --fault-rate 0.05` ở một terminal, rồi `day09 mcp-tools` để lấy tên tool.
+2. Chạy thử 1 lần, rồi đọc thông báo lỗi trong stderr (dòng `FALLBACK <case>: ...`). Cập
    nhật `TRANSIENT_MARKERS` / `NOT_FOUND_MARKERS` trong `resilience.py` cho khớp, rồi thêm
-   chuỗi lỗi thật đó vào `test_programming_errors_are_not_swallowed`.
+   chuỗi lỗi đó vào `test_programming_errors_are_not_swallowed`.
 3. `day09 run`: cuối lần chạy, CLI in ra:
    ```text
    MCP stats: {"requests": ..., "server_calls": ..., "cache_hits": ..., "inflight_joins": ..., "retries": ..., "failures": {...}}
@@ -107,6 +107,6 @@ Muốn thêm kịch bản: thêm một `Scenario(...)` vào `SCENARIOS` và mộ
 ## 4. Giới hạn đã biết
 
 - Cache nằm trong bộ nhớ: chạy lại `day09 run` sẽ gọi lại server (CLI xoá output và trace cũ).
-- Phân loại lỗi dựa trên chuỗi thông báo cho tới khi biết mã lỗi thật của server.
+- Phân loại lỗi dựa trên chuỗi thông báo, chưa dựa trên mã lỗi có cấu trúc.
 - Fallback do CLI tạo không có các event `task_assigned` / `handoff`, nên điểm workflow của case
   đó sẽ thấp. Tốt hơn là để agent dùng `try_call` và tự hạ cấp kết luận.

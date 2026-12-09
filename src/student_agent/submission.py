@@ -12,7 +12,8 @@ from .cases import CaseSet
 from .contracts import Contracts
 
 SECRET_PATTERN = re.compile(r"sk-team-[A-Za-z0-9_-]{8,}")
-SIMULATED_REF_PATTERN = re.compile(r"ev_(?:SIM|MOCK)_")
+SIMULATED_REF_PATTERN = re.compile(r"ev_SIM_")
+AUDIT_PATH = Path("mock-data") / "audit.jsonl"
 MAX_FILE_BYTES = 1024 * 1024
 MAX_SUBMISSION_BYTES = 12 * 1024 * 1024
 
@@ -49,7 +50,14 @@ def validate_artifacts(
     if set(actual) != expected:
         missing = sorted(expected - set(actual))
         extra = sorted(set(actual) - expected)
-        raise ValueError(f"outputs do not match case-set; missing={missing}, extra={extra}")
+
+        def brief(ids: list[str]) -> str:
+            return f"{len(ids)} {ids[:5]}{' ...' if len(ids) > 5 else ''}"
+
+        raise ValueError(
+            f"outputs do not match case-set: missing {brief(missing)}, extra {brief(extra)}"
+            + ("; run `day09 run` first" if not actual else "")
+        )
 
     outputs: dict[str, dict[str, Any]] = {}
     for case_id in case_set.case_ids:
@@ -88,13 +96,56 @@ def validate_artifacts(
 
 
 def reject_practice_refs(outputs: dict[str, dict[str, Any]], trace_lines: list[str]) -> None:
-    """Evidence from the offline simulator or the local mock server is never submittable."""
+    """Refs from the offline simulator (`day09 simulate`) never came from a server."""
     serialized = [json.dumps(value, ensure_ascii=False) for value in outputs.values()]
     if SIMULATED_REF_PATTERN.search("\n".join([*serialized, *trace_lines])):
         raise ValueError(
-            "simulated/mock evidence refs (ev_SIM_, ev_MOCK_) in output or trace: "
-            "re-run `day09 run` against the real MCP_ENDPOINT before packaging"
+            "simulated evidence refs (ev_SIM_) in output or trace: "
+            "re-run `day09 run` against the evidence server before packaging"
         )
+
+
+def _evidence_refs(value: Any) -> set[str]:
+    """Every string under an ``evidence_ref`` / ``evidence_refs`` key, at any depth."""
+    found: set[str] = set()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in ("evidence_ref", "evidence_refs"):
+                items = item if isinstance(item, list) else [item]
+                found.update(x for x in items if isinstance(x, str))
+            else:
+                found |= _evidence_refs(item)
+    elif isinstance(value, list):
+        for item in value:
+            found |= _evidence_refs(item)
+    return found
+
+
+def audit_for(root: Path, outputs: dict[str, dict[str, Any]], trace_lines: list[str]) -> list[str]:
+    """Audit lines of the evidence server for every ref the submission cites.
+
+    The grader checks provenance against these records, so a cited ref that the server
+    never issued is reported now instead of scoring zero later.
+    """
+    cited: set[str] = set()
+    for value in [*outputs.values(), *(json.loads(line) for line in trace_lines)]:
+        cited.update(_evidence_refs(value))
+    path = root / AUDIT_PATH
+    if not path.is_file():
+        raise ValueError(f"{AUDIT_PATH} not found: run `day09 mock-server` and `day09 run` first")
+    records: dict[str, str] = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            ref = json.loads(line).get("evidence_ref")
+            if ref in cited:
+                records[ref] = line.strip()
+    unknown = sorted(cited - set(records))
+    if unknown:
+        raise ValueError(
+            f"{len(unknown)} cited evidence refs are not in {AUDIT_PATH} "
+            f"(invented, or from another server run): {unknown[:3]}"
+        )
+    return list(records.values())
 
 
 def package_submission(root: Path, destination: Path) -> Path:
@@ -105,12 +156,14 @@ def package_submission(root: Path, destination: Path) -> Path:
     contracts = Contracts(root / "contracts" / "schemas")
     outputs, trace_lines = validate_artifacts(root, case_set, contracts)
     reject_practice_refs(outputs, trace_lines)
+    audit_lines = audit_for(root, outputs, trace_lines)
     manifest = build_manifest(case_set)
     contracts.validate_manifest(manifest)
 
     payloads = {
         "manifest.json": json.dumps(manifest, separators=(",", ":")).encode(),
         "trace.jsonl": ("\n".join(trace_lines) + ("\n" if trace_lines else "")).encode(),
+        "audit.jsonl": ("\n".join(audit_lines) + ("\n" if audit_lines else "")).encode(),
         **{
             f"outputs/{case_id}.json": json.dumps(
                 outputs[case_id], ensure_ascii=False, separators=(",", ":")
