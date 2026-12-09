@@ -8,6 +8,8 @@ from collections.abc import Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
+from evidence_mock.olist_world import build_world
+
 from .cases import load_case_set
 from .config import Settings
 from .contracts import Contracts
@@ -152,6 +154,11 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser(
         "simulate", help="offline fault-injection demo: naive vs resilient (no network)"
     )
+    world = commands.add_parser(
+        "build-world",
+        help="Kaggle Olist CSVs + mock-data/supplement.json -> mock-data/world.json",
+    )
+    world.add_argument("--olist", default="data/olist", help="folder with the Olist CSV files")
     mock = commands.add_parser(
         "mock-server", help="run the local mock MCP Evidence Gateway (data: mock-data/world.json)"
     )
@@ -195,6 +202,11 @@ def main() -> None:
             contracts = Contracts(root / "contracts" / "schemas")
             _, trace = validate_artifacts(root, case_set, contracts)
             print(f"OK: {len(case_set.case_ids)} outputs / {len(trace)} trace events")
+        elif args.command == "build-world":
+            built = build_world(root / args.olist, root / "mock-data" / "supplement.json",
+                                root / "mock-data" / "world.json")
+            print(f"OK: mock-data/world.json ({len(built['orders'])} Olist orders, "
+                  f"{len(built['case_scopes'])} cases, matches the course data)")
         elif args.command == "mock-server":
             _mock_server(root, args)
         elif args.command == "simulate":

@@ -189,7 +189,7 @@ Bản đầy đủ: [RULES.md](RULES.md).
 
 | Thành phần | Trong bài | Chưa phải |
 |---|---|---|
-| Dữ liệu | Bộ case theo cấu trúc dữ liệu Olist (Kaggle), có bổ sung các tình huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn | Dữ liệu vận hành thật của một sàn |
+| Dữ liệu | Đơn hàng, thanh toán, giao hàng thật của Olist (Kaggle, 2016–2018), có bổ sung các tình huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn | Dữ liệu vận hành hiện tại của một sàn; refund và lỗi thanh toán là dữ liệu sinh |
 | Khiếu nại | Lời khách sinh tự động từ mẫu câu, tiếng Anh | Tin nhắn thật, nhiều ngôn ngữ, mơ hồ |
 | Evidence Gateway | MCP server chạy trên máy bạn (`day26 mock-server`), lỗi tiêm theo `--fault-rate` | Hệ thống nhiều dịch vụ, lỗi mạng và lỗi dữ liệu thật |
 | Chấm điểm | Scorer so với đáp án của bộ case | Đánh giá của nhân viên chăm sóc khách hàng |
@@ -205,7 +205,7 @@ python3.11 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e ".[dev]"      # thêm llm nếu dùng LLM: ".[dev,llm]"
 cp .env.example .env
-sh scripts/download_data.sh            # tải bộ case, kiểm SHA-256, giải nén
+sh scripts/download_data.sh            # tải bộ case + Olist từ Kaggle, ghép dữ liệu (xem dưới)
 ```
 
 Windows PowerShell:
@@ -217,13 +217,53 @@ Copy-Item .env.example .env
 powershell -ExecutionPolicy Bypass -File scripts\download_data.ps1
 ```
 
-Dữ liệu tải từ
-[Releases `data-v1`](https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/tag/data-v1).
-Nếu tải tay, giải nén `day26-cases-v1.zip` vào thư mục gốc fork. Sau khi giải nén:
+### Dữ liệu: Olist từ Kaggle + phần bổ sung của khoá học
+
+Dữ liệu gồm hai phần, script tải và ghép cả hai:
+
+| Phần | Lấy từ | Nội dung |
+|---|---|---|
+| Olist gốc | Kaggle [`olistbr/brazilian-ecommerce`](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (~43 MB, CC BY-NC-SA 4.0) | đơn hàng, item, thanh toán, khách, seller, sản phẩm thật của sàn Olist (Brazil, 2016–2018) |
+| Phần bổ sung | [Releases `data-v2`](https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/tag/data-v2) của repo này (`day26-cases-v2.zip`) | 100 case, lời khiếu nại, và các tình huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn, chính sách. Không có đáp án |
+
+```mermaid
+flowchart LR
+    K["Kaggle<br/>olistbr/brazilian-ecommerce"] -->|"kaggle datasets download"| O[/"data/olist/*.csv"/]
+    G["GitHub Releases<br/>day26-cases-v2.zip"] -->|"curl + SHA-256"| S[/"case-set.json, inputs/<br/>mock-data/supplement.json"/]
+    O & S -->|"day26 build-world"| W[("mock-data/world.json")]
+    W --> M["day26 mock-server"]
+```
+
+**Lấy Kaggle API token** (làm một lần, 2 phút):
+
+1. Đăng nhập hoặc tạo tài khoản miễn phí tại <https://www.kaggle.com>.
+2. Mở <https://www.kaggle.com/settings/api> (ảnh đại diện → **Settings** → mục **API**).
+3. Bấm **Generate New Token**, đặt tên tuỳ ý (ví dụ `day26`), rồi **Copy** chuỗi token. Kaggle chỉ
+   hiện token một lần; mất thì tạo token mới.
+4. Chạy `sh scripts/download_data.sh`. Khi script hỏi `Token:`, dán token rồi Enter (token không
+   hiện khi dán). Script hỏi có lưu vào `~/.kaggle/access_token` không: chọn `y` để lần sau khỏi nhập.
+
+Ghi chú:
+
+- Bộ Olist là dữ liệu công khai; hiện Kaggle cho tải bộ này cả khi không có token. Script vẫn hỏi
+  token; bấm Enter để bỏ qua, nếu Kaggle từ chối thì script hỏi lại.
+- Đã có token dạng cũ (`kaggle.json` gồm `username` và `key`)? Đặt file vào `~/.kaggle/kaggle.json`
+  (Windows: `C:\Users\<tên>\.kaggle\kaggle.json`), script tự dùng; hoặc dán `key` khi được hỏi,
+  script sẽ hỏi thêm username.
+- **Token là bí mật như mật khẩu**: không dán vào code, `.env`, báo cáo hay chat. `.gitignore` đã
+  chặn `kaggle.json` và `access_token`.
+- Tải tay (không dùng CLI): trên trang dataset bấm **Download**, giải nén các file CSV vào
+  `data/olist/`, rồi chạy lại script (script bỏ qua bước tải khi đã có đủ CSV).
+- `day26 build-world` kiểm mã băm của kết quả: nếu file CSV bị sửa hoặc là phiên bản khác, lệnh báo
+  lỗi thay vì tạo dữ liệu sai.
+
+Sau khi chạy xong:
 
 ```text
+data/olist/*.csv             # Olist gốc từ Kaggle (không commit)
 case-set.json
 inputs/L3A_MOCK_001.json ... L3A_MOCK_100.json
+mock-data/supplement.json    # phần bổ sung của khoá học
 mock-data/world.json         # dữ liệu cho Evidence Gateway, không có đáp án
 ```
 
@@ -239,7 +279,7 @@ Kiểm tra:
 
 ```sh
 pytest -q
-day26 validate-inputs            # OK: l3a / mock-olist-v1 / 100 cases
+day26 validate-inputs            # OK: l3a / olist-v2 / 100 cases
 day26 mock-server                # terminal riêng, để chạy suốt buổi
 day26 mcp-tools                  # liệt kê 9 tool
 ```
@@ -422,7 +462,8 @@ với con người. Bạn xây web app hai khung:
 
 | Lệnh | Việc |
 |---|---|
-| `sh scripts/download_data.sh` | Tải và giải nén bộ case |
+| `sh scripts/download_data.sh` | Tải bộ case + Olist (Kaggle), ghép thành `world.json` |
+| `day26 build-world` | Ghép lại `mock-data/world.json` từ `data/olist/` + phần bổ sung |
 | `day26 validate-inputs` | Kiểm bộ case |
 | `day26 mock-server [--fault-rate F] [--port P]` | Chạy MCP Evidence Gateway |
 | `day26 mcp-tools` | Liệt kê tool |
@@ -455,6 +496,8 @@ docs/                           GUIDE (hướng dẫn làm bài), gateway, độ
 |---|---|---|
 | `MCP_API_KEY must look like sk-team-...` | chưa sửa `.env`, hoặc key ngắn | `MCP_API_KEY=sk-team-<MSSV>_<chuỗi>`, phần sau `sk-team-` ≥ 16 ký tự |
 | `case-set.json` / `world.json not found` | chưa tải dữ liệu | `sh scripts/download_data.sh` |
+| `world.json does not match the course data` | file CSV Olist bị sửa hoặc khác phiên bản | xoá `data/olist/`, chạy lại script |
+| Script báo `Kaggle từ chối tải` | token sai, hết hạn, hoặc chưa xác minh tài khoản | tạo token mới ở kaggle.com/settings/api, hoặc tải tay vào `data/olist/` |
 | `address already in use` khi chạy `mock-server` | cổng 8001 đang bị chương trình khác dùng | `day26 mock-server --port 8011` và sửa `MCP_ENDPOINT` cho khớp |
 | `MCPError: Not Found` hoặc `Connection refused` | server chưa chạy, hoặc `MCP_ENDPOINT` trỏ sai cổng | bật `day26 mock-server`, kiểm `MCP_ENDPOINT` |
 | `Server returned an error response` | sai key | key trong `.env` phải khớp lúc khởi động server; sửa `.env` thì khởi động lại server |
@@ -467,7 +510,8 @@ docs/                           GUIDE (hướng dẫn làm bài), gateway, độ
 
 ## Ghi công
 
-- Cấu trúc dữ liệu theo bộ *Brazilian E-Commerce Public Dataset by Olist* (Kaggle, CC BY-NC-SA 4.0).
+- Dữ liệu: *Brazilian E-Commerce Public Dataset by Olist* (Kaggle, CC BY-NC-SA 4.0), tải trực tiếp
+  từ Kaggle; phần bổ sung do khoá học viết.
 - MCP Python SDK (`mcp`), AG-UI (`ag-ui-protocol`). Chi tiết: [NOTICE.md](NOTICE.md).
 
 VinUniversity · AI20K · Track 3.

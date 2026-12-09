@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.4,<9", "ruff>=0.12,<1"]
+dev = ["pytest>=8.4,<9", "ruff>=0.12,<1", "kaggle>=1.7"]
 llm = ["anthropic>=2.18,<3"]
 advanced = ["ag-ui-protocol>=1,<2", "uvicorn>=0.30"]
 

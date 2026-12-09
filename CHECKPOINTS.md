@@ -6,7 +6,7 @@ Mọi lệnh chạy từ thư mục gốc fork, trong `.venv`. Lệnh chi tiết
 
 - Tạo `.venv`, cài `pip install -e ".[dev]"`, chép `.env.example` thành `.env`, sửa `MCP_API_KEY`.
 - `sh scripts/download_data.sh` (Windows: `scripts\download_data.ps1`) báo
-  `OK: l3a / mock-olist-v1 / 100 cases`.
+  `OK: l3a / olist-v2 / 100 cases`.
 - `pytest -q` PASS. `day26 mock-server` chạy ở terminal riêng; `day26 mcp-tools` liệt kê 9 tool.
 - `day26 run` báo `NotImplementedError`: đúng trạng thái của bản đề.
 

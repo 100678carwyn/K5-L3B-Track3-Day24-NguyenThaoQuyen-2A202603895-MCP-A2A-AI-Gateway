@@ -8,8 +8,8 @@ tuân thủ đầy đủ evidence contract:
 - mỗi lời gọi bị giới hạn trong phạm vi một case;
 - mọi lời gọi được ghi vào audit log.
 
-Dữ liệu theo cấu trúc bộ **Olist** (Kaggle). Các tình huống mà Olist không có được bổ sung: refund,
-trừ tiền trùng, thu thừa, xung đột nguồn dữ liệu.
+Dữ liệu là đơn hàng thật của bộ **Olist** (Kaggle), cộng phần bổ sung của khoá học cho các tình
+huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn dữ liệu, chính sách.
 
 ## 1. Lấy dữ liệu
 
@@ -18,9 +18,16 @@ sh scripts/download_data.sh                                     # macOS / Linux
 powershell -ExecutionPolicy Bypass -File scripts\download_data.ps1   # Windows
 ```
 
-Script tải `day26-cases-v1.zip` từ Releases (`data-v1`) của repo, kiểm SHA-256, giải nén vào thư mục
-gốc rồi chạy `day26 validate-inputs`. ZIP chứa `case-set.json`, `inputs/L3A_MOCK_*.json` và
-`mock-data/world.json`, **không chứa đáp án**.
+Script làm 3 bước:
+
+1. tải `day26-cases-v2.zip` từ Releases (`data-v2`), kiểm SHA-256, giải nén `case-set.json`,
+   `inputs/` và `mock-data/supplement.json` (**không có đáp án**);
+2. tải Olist từ Kaggle vào `data/olist/` (hỏi Kaggle API token, xem README Bước 0);
+3. chạy `day26 build-world`: dựng bản ghi của các đơn trong bộ case từ CSV Olist, áp phần bổ sung,
+   kiểm mã băm rồi ghi `mock-data/world.json`.
+
+`supplement.json` gồm danh sách `order_ids` Olist được dùng và các thao tác `add`/`replace`/`remove`
+lên bản ghi của chúng. File này không chứa dòng dữ liệu Olist nào.
 
 ## 2. Chạy server
 

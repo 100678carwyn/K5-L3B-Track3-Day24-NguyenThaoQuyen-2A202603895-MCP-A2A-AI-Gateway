@@ -4,9 +4,9 @@
 
 | Thành phần | Nguồn | Ghi chú |
 |---|---|---|
-| Cấu trúc bảng orders, items, payments, sellers, customers, products và cách đặt id | [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), giấy phép **CC BY-NC-SA 4.0** | Bộ case dùng cùng cấu trúc và kiểu id (hex 32 ký tự), tiền BRL. Chỉ dùng cho mục đích học tập, phi thương mại. |
+| Đơn hàng, item, thanh toán, khách, seller, sản phẩm | [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), giấy phép **CC BY-NC-SA 4.0** | Học viên tự tải từ Kaggle; repo không phát hành lại file Olist. Chỉ dùng cho mục đích học tập, phi thương mại. |
 | Refund, shipment, carrier, chính sách, xung đột nguồn, lời khiếu nại | Viết riêng cho bài lab | Không có trong Olist; được sinh có seed cố định |
-| Gói `day26-cases-v1.zip` | Releases của repo này | Không chứa đáp án; kiểm bằng SHA-256 trong `scripts/download_data.sh` |
+| Gói `day26-cases-v2.zip` (case, lời khiếu nại, `supplement.json`) | Releases của repo này | Không chứa đáp án, không chứa dòng dữ liệu Olist; kiểm bằng SHA-256 trong `scripts/download_data.sh` |
 
 Phát hành lại dữ liệu này phải giữ ghi công Olist và cùng giấy phép CC BY-NC-SA 4.0.
 
