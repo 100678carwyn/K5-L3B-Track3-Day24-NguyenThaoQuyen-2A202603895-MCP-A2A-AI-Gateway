@@ -27,6 +27,121 @@ thật**: không được đoán dữ liệu hay bịa `evidence_ref`.
 Repo đã có sẵn hạ tầng: MCP client có idempotency, retry và fallback; LLM gateway; ghi trace; kiểm
 schema; đóng gói. Bạn viết **một hàm** `solve_case()` và đo hệ thống của mình chịu lỗi tốt tới đâu.
 
+## Kiến trúc hệ thống
+
+### Tổng quan
+
+```mermaid
+flowchart TB
+    IN[/"inputs/*.json · lời khiếu nại"/] --> RUN["day26 run (CLI)"]
+    RUN --> COORD
+
+    subgraph SOLVE["solve_case() · bạn viết trong workflow.py"]
+        direction TB
+        COORD["Coordinator<br/>đọc khiếu nại, giao việc, ghép kết quả"]
+        subgraph SPEC["Specialist agents"]
+            direction LR
+            ORD["Order/Item"] ~~~ PAY["Payment"] ~~~ SHIP["Shipment"] ~~~ REF["Refund"] ~~~ POL["Policy"]
+        end
+        VER["Verifier<br/>kiểm chéo trước khi chốt"]
+        COORD -- "task_assigned" --> SPEC
+        SPEC -- "handoff + evidence_ref" --> VER
+    end
+
+    subgraph INFRA["Hạ tầng có sẵn · src/student_agent"]
+        direction LR
+        LLM["LLM gateway (tuỳ chọn)<br/>failover · rule fallback"]
+        RG["ResilientGateway<br/>idempotency · retry · timeout"]
+        FB["fallback.py<br/>insufficient_evidence"]
+        RG -- "hết retry" --> FB
+    end
+    SPEC -- "gateway.call()" --> RG
+    COORD -.-> LLM
+
+    subgraph SERVER["MCP Evidence Gateway · day26 mock-server (không sửa)"]
+        direction LR
+        SRV["9 tool get_*"] --> WORLD[("world.json")]
+        SRV --> AUDIT[("audit.jsonl")]
+    end
+    RG -- "MCP / HTTP + Bearer MCP_API_KEY" --> SRV
+
+    VER --> OUT[/"outputs/ · traces/ · results/runs.csv"/]
+    OUT --> PKG["day26 package → submission.zip<br/>day26 verify --mssv"]
+    AUDIT -. "audit của ref đã trích" .-> PKG
+    PKG --> LMS(["push fork · nộp link LMS"])
+
+    classDef you fill:#fff4d6,stroke:#c99a06,color:#000
+    classDef given fill:#e8f0fe,stroke:#2e548a,color:#000
+    classDef locked fill:#eceff1,stroke:#667085,color:#000
+    class COORD,ORD,PAY,SHIP,REF,POL,VER you
+    class RUN,RG,LLM,FB,PKG given
+    class SRV,WORLD,AUDIT locked
+```
+
+Màu vàng: phần bạn viết. Màu xanh: hạ tầng có sẵn, dùng lại. Màu xám: server mô phỏng, không sửa
+và không đọc trực tiếp file của nó.
+
+Bốn ý chính của kiến trúc:
+
+1. **Agent không chạm vào dữ liệu**. Mọi dữ liệu đi qua MCP; server cấp cho mỗi kết quả một
+   `evidence_ref` và ghi vào audit. Kết luận nào cũng phải trỏ về các ref này.
+2. **Mỗi agent một phạm vi**. Coordinator chỉ điều phối; agent chuyên trách chỉ gọi tool của miền
+   mình; verifier không gọi tool, chỉ kiểm.
+3. **Lỗi được chặn ở gateway**. Agent không tự viết retry: `ResilientGateway` lo idempotency, retry,
+   timeout; hết cách thì case rơi về `insufficient_evidence` chứ không đoán.
+4. **Mọi bước đều để lại dấu vết**. Trace ghi ai giao việc cho ai, ai dùng evidence nào, verifier
+   kết luận gì. Người chấm đọc trace để chấm phần phối hợp multi-agent.
+
+### Luồng một case
+
+Ví dụ khách báo bị trừ tiền hai lần:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Coordinator
+    participant O as Order agent
+    participant P as Payment agent
+    participant L as Policy agent
+    participant V as Verifier
+    participant G as ResilientGateway
+    participant S as MCP server
+
+    Note over C: CLI đã ghi case_received
+    C->>O: task_assigned (LOOKUP_ORDER)
+    O->>G: get_order, get_order_items
+    G->>S: tools/call (retry nếu 503)
+    S-->>G: data + evidence_ref
+    G-->>O: evidence (cache theo case_id, tool, args)
+    O-->>C: tool_result_consumed, handoff (ORDER_FOUND)
+    C->>P: task_assigned (CHECK_PAYMENTS)
+    P->>G: get_payments
+    G-->>P: 2 lần capture cùng authorization, cùng số tiền
+    P-->>C: tool_result_consumed, handoff
+    C->>L: task_assigned
+    L->>G: get_policy(topic="payments")
+    G-->>L: luật duplicate_capture
+    L-->>C: tool_result_consumed, handoff
+    C->>V: output nháp + các evidence_ref đã dùng
+    V-->>C: verification_completed (PASS)
+    Note over C: CLI ghi output, case_finalized
+```
+
+### Agent và tool
+
+| Agent | Tool được gọi | Trả về cho coordinator |
+|---|---|---|
+| Coordinator | không gọi tool (tuỳ chọn: LLM để đọc lời khách) | giao việc, ghép kết quả thành output |
+| Order/Item | `get_order`, `get_order_items`, `get_product`, `get_seller`, `get_customer` | đơn có tồn tại không, trạng thái, item, seller, tổng tiền hàng + phí ship |
+| Payment | `get_payments` | các lần capture, tổng đã trả, dấu hiệu trùng hoặc thu thừa |
+| Shipment | `get_shipment` | ngày giao theo hãng vận chuyển, ngày bàn giao, chậm bao nhiêu ngày |
+| Refund | `get_refunds` | trạng thái hoàn tiền, hạn xử lý, lý do lỗi |
+| Policy | `get_policy(topic)` | luật nghiệp vụ áp dụng cho loại vấn đề |
+| Verifier | không gọi tool | PASS hoặc lý do hạ cấp kết luận |
+
+Bảng trên là gợi ý: bạn có thể gộp hay tách agent khác đi, miễn ghi lại trong `ARCHITECTURE.md`.
+Hướng dẫn chi tiết từng bước, 11 loại vấn đề và khung output: [docs/GUIDE.md](docs/GUIDE.md).
+
 ## Bắt đầu
 
 1. Fork repo này ở chế độ **Public**, đặt tên `K5-L3-Track3-DAY26-HoVaTen-MSSV` (họ tên không dấu,
@@ -44,6 +159,7 @@ schema; đóng gói. Bạn viết **một hàm** `solve_case()` và đo hệ th�
 
 | Tài liệu | Nội dung |
 |---|---|
+| [docs/GUIDE.md](docs/GUIDE.md) | **Hướng dẫn làm bài**: 11 loại vấn đề, khung output, trace, verifier, mẹo |
 | [CHECKPOINTS.md](CHECKPOINTS.md) | Các mốc trong 3 giờ |
 | [RUBRIC.md](RUBRIC.md) | Thang điểm, bằng chứng, trần điểm |
 | [RULES.md](RULES.md) | Được sửa gì, cấm gì, dùng AI thế nào |
@@ -192,6 +308,7 @@ Mỗi case, hàm cần:
    - order/item agent;
    - payment agent: tiền đã trả so với tiền hàng, trừ trùng, trả nhiều phần;
    - shipment agent: ngày giao so với ngày hẹn; trễ do seller hay do vận chuyển;
+   - refund agent: trạng thái hoàn tiền, hạn xử lý;
    - policy agent: chính sách hoàn tiền, SLA.
 3. **Suy luận theo luật nghiệp vụ**: `primary_issue` (11 loại), số tiền hoàn và `refund_lines`, bên
    chịu trách nhiệm, `data_conflicts` khi hai nguồn lệch nhau.
@@ -201,6 +318,7 @@ Mỗi case, hàm cần:
 6. **Ghi trace** theo luồng `task_assigned` → `tool_result_consumed` → `handoff` →
    `verification_completed`.
 
+Hướng dẫn chi tiết từng bước, bảng 11 loại vấn đề và khung output: [docs/GUIDE.md](docs/GUIDE.md).
 Schema output: `contracts/schemas/l3a-output-v2.schema.json`. Bài không chấm tên framework hay số
 lượng class; điểm dựa trên kết quả, evidence và sự phối hợp thể hiện trong trace.
 
@@ -327,7 +445,7 @@ scripts/                        download_data.sh / .ps1
 report/individual/              mẫu báo cáo; báo cáo của bạn
 results/runs.csv                số đo của mỗi lần `day26 run` (commit cùng bài)
 submission/submission.zip       bài nộp (commit cùng bài)
-docs/                           hướng dẫn gateway, độ bền, bài nâng cao, đọc thêm
+docs/                           GUIDE (hướng dẫn làm bài), gateway, độ bền, bài nâng cao, đọc thêm
 ```
 
 <details>

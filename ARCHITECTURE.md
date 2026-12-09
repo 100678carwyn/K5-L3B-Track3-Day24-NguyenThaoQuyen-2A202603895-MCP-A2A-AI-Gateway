@@ -4,7 +4,7 @@ Cập nhật tài liệu này cùng source; thay mọi ô `TODO` và mọi đo�
 
 ## 1. System overview
 
-Vẽ hoặc mô tả luồng từ `inputs/<case_id>.json` đến MCP calls, specialist agents, verifier, output và trace.
+Vẽ hoặc mô tả luồng từ `inputs/<case_id>.json` đến MCP calls, specialist agents, verifier, output và trace. Có thể bắt đầu từ sơ đồ trong [README](README.md#kiến-trúc-hệ-thống) rồi sửa theo thiết kế của bạn.
 
 ```text
 Input → Coordinator → Specialists → Verifier → Output
