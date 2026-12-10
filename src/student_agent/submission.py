@@ -132,7 +132,9 @@ def audit_for(root: Path, outputs: dict[str, dict[str, Any]], trace_lines: list[
         cited.update(_evidence_refs(value))
     path = root / AUDIT_PATH
     if not path.is_file():
-        raise ValueError(f"{AUDIT_PATH} not found: run `day24 mock-server` and `day24 run` first")
+        raise ValueError(
+            f"{AUDIT_PATH.as_posix()} not found: run `day24 mock-server` and `day24 run` first"
+        )
     records: dict[str, str] = {}
     for line in path.read_text(encoding="utf-8").splitlines():
         if line.strip():
@@ -142,7 +144,7 @@ def audit_for(root: Path, outputs: dict[str, dict[str, Any]], trace_lines: list[
     unknown = sorted(cited - set(records))
     if unknown:
         raise ValueError(
-            f"{len(unknown)} cited evidence refs are not in {AUDIT_PATH} "
+            f"{len(unknown)} cited evidence refs are not in {AUDIT_PATH.as_posix()} "
             f"(invented, or from another server run): {unknown[:3]}"
         )
     return list(records.values())
