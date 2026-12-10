@@ -83,15 +83,12 @@ Tool trong bộ giả lập (`get_order`, `get_payments`, ...) chỉ dùng để
 lấy bằng `day24 mcp-tools`. Evidence giả lập có tiền tố `ev_SIM_`, và `day24 package` sẽ từ chối
 nếu ref này lọt vào output hoặc trace.
 
-Muốn thêm kịch bản: thêm một `Scenario(...)` vào `SCENARIOS` và một dòng vào `EXPECTED` trong
-`tests/test_simulation.py`.
-
 ## 3. Sau khi triển khai: chạy với Evidence Gateway
 
 1. Chạy `day24 mock-server --fault-rate 0.05` ở một terminal, rồi `day24 mcp-tools` để lấy tên tool.
 2. Chạy thử 1 lần, rồi đọc thông báo lỗi trong stderr (dòng `FALLBACK <case>: ...`). Cập
-   nhật `TRANSIENT_MARKERS` / `NOT_FOUND_MARKERS` trong `resilience.py` cho khớp, rồi thêm
-   chuỗi lỗi đó vào `test_programming_errors_are_not_swallowed`.
+   nhật `TRANSIENT_MARKERS` / `NOT_FOUND_MARKERS` trong `resilience.py` cho khớp, và ghi chuỗi
+   lỗi đó vào mục 5 (Failure policy) của `ARCHITECTURE.md`. Không sửa `tests/`.
 3. `day24 run`: cuối lần chạy, CLI in ra:
    ```text
    MCP stats: {"requests": ..., "server_calls": ..., "cache_hits": ..., "inflight_joins": ..., "retries": ..., "failures": {...}}

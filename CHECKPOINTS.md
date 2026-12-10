@@ -48,17 +48,19 @@ Mọi lệnh chạy từ thư mục gốc fork, trong `.venv`. Lệnh chi tiết
 - Xử lý `late_delivery_seller`, `late_delivery_logistics`, `refund_pending`, `refund_failed`,
   `unsupported_claim`, `insufficient_evidence`.
 - Verifier kiểm tổng refund, ref được trích dẫn, confidence; ghi `verification_completed`.
-- `day24 run --note "fault=0"` không còn fallback.
+- `day24 run --note "dev"` không còn fallback. Chưa dùng `--note "fault=..."`: đó là lần chạy thí
+  nghiệm, chỉ chạy sau khi đã commit dự đoán (mốc 2:00).
 
 **Sản phẩm:** shipment-agent, refund-agent, policy-agent và verifier trong `workflow.py`, có `verification_completed` trong trace.
 
 **Cần hiểu:** vì sao verifier có thể hạ cấp kết luận (tổng refund, ref được trích dẫn, confidence).
 
-**Tự kiểm tra:** `day24 run --note "fault=0"` chạy xong, không còn fallback.
+**Tự kiểm tra:** `day24 run --note "dev"` chạy xong, không còn fallback.
 
 ## 2:00–2:30 · Thí nghiệm độ bền
 
-- Đã commit dự đoán (mục 0 báo cáo) **trước** khi chạy.
+- Chép mẫu báo cáo, điền mục 0 (dự đoán) rồi commit **trước** lần chạy `fault=...` đầu tiên:
+  `git add report/individual/<MSSV>_<HoTen>.md` rồi `git commit -m "Du doan thi nghiem"`.
 - 3 lần chạy `fault=0`, `fault=0.05`, `fault=0.2` có trong `results/runs.csv`.
 - Đã chạy `day24 simulate` và chép bảng vào báo cáo.
 

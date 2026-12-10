@@ -51,4 +51,6 @@ Bài bị giới hạn ở **60 điểm** nếu một trong các điều sau x�
    `runs.csv`, `submission.zip`.
 4. Sửa hoặc xoá `tests/`, `contracts/`, `src/evidence_mock/`, `verify.py`, `submission.py`,
    `results.py`, `cli.py` hay `scripts/`.
-5. Dự đoán của thí nghiệm được commit sau lần chạy đầu tiên của thí nghiệm đó.
+5. Dự đoán của thí nghiệm được commit sau lần chạy đầu tiên của thí nghiệm đó. Lần chạy thí
+   nghiệm là lần `day24 run` có `--note "fault=..."`; các lần chạy khi viết code (ví dụ
+   `--note "dev"`) không tính.

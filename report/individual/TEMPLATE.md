@@ -1,7 +1,6 @@
 # Báo cáo Day 24 · Track 3 · <điền họ tên> · <điền MSSV>
 
 Fork: <điền URL fork>
-Commit cuối: <điền mã commit>
 
 ## 0. Dự đoán (viết và commit TRƯỚC khi chạy thí nghiệm)
 

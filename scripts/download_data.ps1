@@ -10,7 +10,7 @@ $ErrorActionPreference = "Stop"
 $DataVersion = "v2"
 $Asset = "day26-cases-$DataVersion.zip"
 $Sha256 = "4cc6a3072af3b3861f39dc15b097fc62b4fe7d33c31b3f5a14f904fa545843cd"
-$Url = "https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/download/data-$DataVersion/$Asset"
+$Url = "https://github.com/VinUni-AI20k/K5-L3-Track3-Day24-MCP-A2A-AI-Gateway/releases/download/data-$DataVersion/$Asset"
 $KaggleDataset = "olistbr/brazilian-ecommerce"
 
 $Root = Split-Path -Parent $PSScriptRoot

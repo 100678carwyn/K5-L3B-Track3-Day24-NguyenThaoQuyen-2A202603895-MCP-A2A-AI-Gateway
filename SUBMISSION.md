@@ -51,8 +51,8 @@ Checklist trước khi nộp:
 Thay `2A20260001_NguyenVanAn.md` bằng tên báo cáo của bạn:
 
 ```sh
-git add -- src/student_agent/ ARCHITECTURE.md results/runs.csv submission/submission.zip \
-    report/individual/2A20260001_NguyenVanAn.md
+git add -- src/student_agent/ ARCHITECTURE.md results/runs.csv submission/submission.zip
+git add -- report/individual/2A20260001_NguyenVanAn.md
 git diff --cached --name-only      # kiểm lại: không có .env
 git commit -m "Nộp bài Day 24 Track 3"
 git push

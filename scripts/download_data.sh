@@ -14,7 +14,7 @@ set -eu
 DATA_VERSION="v2"
 ASSET="day26-cases-${DATA_VERSION}.zip"
 SHA256="4cc6a3072af3b3861f39dc15b097fc62b4fe7d33c31b3f5a14f904fa545843cd"
-URL="https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/download/data-${DATA_VERSION}/${ASSET}"
+URL="https://github.com/VinUni-AI20k/K5-L3-Track3-Day24-MCP-A2A-AI-Gateway/releases/download/data-${DATA_VERSION}/${ASSET}"
 KAGGLE_DATASET="olistbr/brazilian-ecommerce"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

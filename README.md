@@ -233,11 +233,17 @@ sh scripts/download_data.sh            # tải bộ case + Olist từ Kaggle, gh
 Windows PowerShell:
 
 ```powershell
-py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+py -3 -m venv .venv                    # cần Python 3.11+; không có lệnh `py` thì dùng `python`
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"      # thêm llm nếu dùng LLM: ".[dev,llm]"
 Copy-Item .env.example .env
 powershell -ExecutionPolicy Bypass -File scripts\download_data.ps1
 ```
+
+Mỗi terminal mới (kể cả terminal chạy `day24 mock-server`) phải chạy lại hai dòng
+`Set-ExecutionPolicy` và `Activate.ps1`. Nếu vẫn bị chặn, gọi thẳng `.\.venv\Scripts\day24.exe`
+và `.\.venv\Scripts\pytest.exe`.
 
 ### Dữ liệu: Olist từ Kaggle + phần bổ sung của khoá học
 
@@ -246,7 +252,7 @@ Dữ liệu gồm hai phần, script tải và ghép cả hai:
 | Phần | Lấy từ | Nội dung |
 |---|---|---|
 | Olist gốc | Kaggle [`olistbr/brazilian-ecommerce`](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) (~43 MB, CC BY-NC-SA 4.0) | đơn hàng, item, thanh toán, khách, seller, sản phẩm thật của sàn Olist (Brazil, 2016–2018) |
-| Phần bổ sung | [Releases `data-v2`](https://github.com/VinUni-AI20k/K5-L3-Track3-Day26-MCP-A2A-AI-Gateway/releases/tag/data-v2) của repo này (`day26-cases-v2.zip`) | 100 case, lời khiếu nại, và các tình huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn, chính sách. Không có đáp án |
+| Phần bổ sung | [Releases `data-v2`](https://github.com/VinUni-AI20k/K5-L3-Track3-Day24-MCP-A2A-AI-Gateway/releases/tag/data-v2) của repo này (`day26-cases-v2.zip`) | 100 case, lời khiếu nại, và các tình huống Olist không có: refund, trừ tiền trùng, thu thừa, xung đột nguồn, chính sách. Không có đáp án |
 
 ```mermaid
 flowchart LR
@@ -387,9 +393,12 @@ lượng class; điểm dựa trên kết quả, evidence và sự phối hợp 
 Chạy và kiểm tra:
 
 ```sh
-day24 run --note "fault=0"       # ghi số đo vào results/runs.csv
+day24 run --note "dev"           # ghi số đo vào results/runs.csv
 day24 validate
 ```
+
+Khi đang viết code, luôn dùng `--note "dev"`. Chỉ dùng `--note "fault=..."` cho thí nghiệm ở Bước 3,
+sau khi đã commit dự đoán.
 
 `day24 run` in ra:
 
@@ -404,7 +413,15 @@ Fallback cases: N [...]
 
 ## Bước 3 · Thí nghiệm độ bền
 
-Ghi dự đoán vào mục 0 của báo cáo và **commit trước khi chạy**. Với mỗi `F` ∈ {0; 0,05; 0,2}:
+Chép [mẫu báo cáo](report/individual/TEMPLATE.md) thành `report/individual/<MSSV>_<HoTen>.md`, ghi
+dự đoán vào mục 0 và **commit trước lần chạy `fault=...` đầu tiên**:
+
+```sh
+git add report/individual/<MSSV>_<HoTen>.md
+git commit -m "Du doan thi nghiem"
+```
+
+Sau đó, với mỗi `F` ∈ {0; 0,05; 0,2}:
 
 ```sh
 day24 mock-server --fault-rate F         # khởi động lại server với F mới
@@ -427,8 +444,7 @@ So sánh `retries`, `failures`, `fallback_cases` giữa 3 điều kiện trong `
 ## Bước 4 · Báo cáo, đóng gói, nộp
 
 1. Điền `ARCHITECTURE.md` (không còn chữ `TODO`).
-2. Chép [mẫu báo cáo](report/individual/TEMPLATE.md) thành `report/individual/<MSSV>_<HoTen>.md` và
-   điền số đo.
+2. Điền số đo vào báo cáo `report/individual/<MSSV>_<HoTen>.md` (đã tạo ở Bước 3).
 3. Chạy lần cuối với server không lỗi (`day24 mock-server`, rồi `day24 run --note "final"`).
 4. Đóng gói và tự kiểm tra:
 
@@ -521,7 +537,7 @@ docs/                           GUIDE (hướng dẫn làm bài), gateway, độ
 | `world.json does not match the course data` | file CSV Olist bị sửa hoặc khác phiên bản | xoá `data/olist/`, chạy lại script |
 | Script báo `Kaggle từ chối tải` | token sai, hết hạn, hoặc chưa xác minh tài khoản | tạo token mới ở kaggle.com/settings/api, hoặc tải tay vào `data/olist/` |
 | `address already in use` khi chạy `mock-server` | cổng 8001 đang bị chương trình khác dùng | `day24 mock-server --port 8011` và sửa `MCP_ENDPOINT` cho khớp |
-| `MCPError: Not Found` hoặc `Connection refused` | server chưa chạy, hoặc `MCP_ENDPOINT` trỏ sai cổng | bật `day24 mock-server`, kiểm `MCP_ENDPOINT` |
+| `ConnectError: All connection attempts failed`, `MCPError: Not Found` hoặc `Connection refused` | server chưa chạy, hoặc `MCP_ENDPOINT` trỏ sai cổng | bật `day24 mock-server`, kiểm `MCP_ENDPOINT` |
 | `Server returned an error response` | sai key | key trong `.env` phải khớp lúc khởi động server; sửa `.env` thì khởi động lại server |
 | `NotImplementedError: Implement the L3A ...` | chưa viết `solve_case` | bình thường trên bản đề |
 | `cited evidence refs are not in mock-data/audit.jsonl` | xoá audit, đổi key, hoặc ref tự tạo | chạy lại `day24 run` rồi `day24 package` |
