@@ -12,7 +12,7 @@ pytest -q advanced/tests              # 18 test: 11 MCP Apps + 7 AG-UI
 advanced/
   case_review/server.py      MCP Apps server "case-review" (stdio hoặc --http)
   case_review/review.html    UI ui://case-review/review.html (HTML thuần, tự chứa)
-  case_review/demo_host.py   host tối giản để demo (thay cho ext-apps basic-host)
+  case_review/demo_host.py   host dự phòng bằng Python (demo chính dùng ext-apps basic-host)
   agui_app/server.py         AG-UI backend: SSE /agent, ObservingGateway, ObservingTrace, chat
   agui_app/index.html        frontend 2 khung: timeline + chat (fetch + ReadableStream + JSON Patch)
   tests/                     test client in-process (MCP) và test thứ tự sự kiện (AG-UI)
@@ -25,9 +25,23 @@ Chạy:
 
 ```sh
 python advanced/case_review/server.py --root .            # stdio, cho host MCP Apps
-python advanced/case_review/server.py --root . --http     # streamable HTTP ở :8010/mcp
-python advanced/case_review/demo_host.py --root .         # demo trên trình duyệt: http://127.0.0.1:8030/
+python advanced/case_review/server.py --root . --http --port 3001 \
+       --cors-origin http://localhost:8080                # streamable HTTP cho host chạy trên trình duyệt
 ```
+
+Demo với **`examples/basic-host` của repo ext-apps** (cần Node; `bun` không bắt buộc):
+
+```sh
+git clone --depth 1 https://github.com/modelcontextprotocol/ext-apps.git
+cp -R ext-apps/examples/basic-host ./basic-host && cd basic-host   # tách khỏi workspace để npm lấy @modelcontextprotocol/ext-apps đã phát hành
+npm install && npm install --no-save tsx
+npx cross-env NODE_ENV=development INPUT=index.html vite build
+npx cross-env NODE_ENV=development INPUT=sandbox.html vite build
+SERVERS='["http://127.0.0.1:3001/mcp"]' npx tsx serve.ts           # mở http://localhost:8080
+```
+
+Không có Node thì dùng host tối giản bằng Python: `python advanced/case_review/demo_host.py --root .`
+(http://127.0.0.1:8030/).
 
 | Tool | Ai gọi | Việc |
 |---|---|---|
@@ -44,19 +58,21 @@ python advanced/case_review/demo_host.py --root .         # demo trên trình du
   đổi. Chỉ nhận message có `event.source === window.parent`; mọi dữ liệu được hiển thị bằng
   `textContent`; không tải script từ CDN.
 
-**Về host demo:** đề gợi ý dùng `examples/basic-host` của repo ext-apps (cần Node). Mình viết
-`demo_host.py`, một host tối giản bằng Python làm đúng vai trò host trong giao thức: iframe
-`sandbox="allow-scripts"` với `srcdoc` từ `resources/read`, trả lời `ui/initialize`, đẩy
-`tool-input`/`tool-result`, chuyển `tools/call` sang server qua `mcp.Client`, đổi chiều cao iframe
-khi nhận `size-changed`. Server không phụ thuộc host này, nên host nào hỗ trợ MCP Apps cũng dùng được.
+**Demo trên `basic-host`:** host kết nối tới `case-review` qua streamable HTTP và thấy 3 tool
+`review_case`, `list_cases`, `list_flagged`. `flag_case` **không** hiện trong danh sách, vì
+`visibility=["app"]` nên chỉ UI gọi được. Gọi `review_case` thì host đọc `ui://case-review/review.html`,
+nạp vào iframe sandbox hai lớp (cổng 8080 → proxy 8081 → `srcdoc`), handshake `ui/initialize`, rồi
+gửi `tool-input` / `tool-result`. Case 022 và 067 được mở **từ trong app** (nút "Xem", app tự gọi
+`tools/call review_case` qua host). Bấm "Đánh dấu" 2 lần trên case 067: `review/flags.jsonl` chỉ có 1 dòng.
 
-Demo: duyệt 3 case và đánh dấu 1 case. Bấm "Đánh dấu" 2 lần, `review/flags.jsonl` vẫn chỉ có 1 dòng.
-
-| Case | Ảnh |
+| Case | Ảnh (basic-host) |
 |---|---|
-| `L3A_MOCK_007`: `insufficient_evidence`, ref `found=false` do order-agent dùng | ![case 007](screenshots/mcp-apps-1-case007.png) |
-| `L3A_MOCK_022`: `late_delivery_seller`, có `data_conflicts` | ![case 022](screenshots/mcp-apps-2-case022-conflict.png) |
-| `L3A_MOCK_067`: `refund_failed`, đánh dấu `NEEDS_MANUAL_REVIEW` | ![case 067](screenshots/mcp-apps-3-case067-flagged.png) |
+| `L3A_MOCK_007`: `insufficient_evidence`, ref `found=false` do order-agent dùng | ![case 007](screenshots/basic-host-1-case007.png) |
+| `L3A_MOCK_022`: `late_delivery_seller`, có `data_conflicts` | ![case 022](screenshots/basic-host-2-case022-conflict.png) |
+| `L3A_MOCK_067`: `refund_failed`, đánh dấu `NEEDS_MANUAL_REVIEW` | ![case 067](screenshots/basic-host-3-case067-flagged.png) |
+
+`demo_host.py` là host dự phòng bằng Python, làm cùng vai trò host (iframe sandbox, trả lời
+`ui/initialize`, chuyển `tools/call`, đổi chiều cao khi nhận `size-changed`) cho máy không có Node.
 
 Câu hỏi thảo luận:
 

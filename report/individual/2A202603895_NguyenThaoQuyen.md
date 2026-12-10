@@ -185,11 +185,12 @@ Test: `pytest -q advanced/tests`, 18 passed (11 MCP Apps, 7 AG-UI).
 - `list_cases`, `list_flagged` dành cho model.
 - Test bằng client in-process `mcp.Client` kiểm: `_meta.ui` của tool, MIME của resource, phát hiện
   ref không có `tool_result_consumed`, từ chối `../secrets`, `flag_case` hai lần chỉ ghi một dòng.
-- Demo trên host tối giản tự viết (`demo_host.py`, thay cho ext-apps `basic-host` vì không cài Node):
-  duyệt 3 case 007, 022, 067 và đánh dấu 067 là `NEEDS_MANUAL_REVIEW`.
+- Demo trong `examples/basic-host` của repo ext-apps: `flag_case` không hiện trong danh sách tool
+  của host (chỉ app gọi được). Duyệt 3 case 007, 022, 067; case 022 và 067 mở từ trong app qua
+  `tools/call`. Đánh dấu 067 là `NEEDS_MANUAL_REVIEW` hai lần, `flags.jsonl` chỉ có 1 dòng.
 
-![MCP Apps · case 022](../../advanced/screenshots/mcp-apps-2-case022-conflict.png)
-![MCP Apps · case 067 đã đánh dấu](../../advanced/screenshots/mcp-apps-3-case067-flagged.png)
+![MCP Apps · basic-host · case 022](../../advanced/screenshots/basic-host-2-case022-conflict.png)
+![MCP Apps · basic-host · case 067 đã đánh dấu](../../advanced/screenshots/basic-host-3-case067-flagged.png)
 
 **Bài 2 · AG-UI** (`advanced/agui_app/`): không sửa `solve_case`.
 - `ObservingGateway` biến mỗi lời gọi MCP thành `TOOL_CALL_*`; kết quả chỉ chứa `evidence_ref`,

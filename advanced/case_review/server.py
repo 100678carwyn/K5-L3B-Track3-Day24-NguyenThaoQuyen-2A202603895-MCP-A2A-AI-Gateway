@@ -249,14 +249,30 @@ def main() -> None:
     )
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8010)
+    parser.add_argument(
+        "--cors-origin",
+        action="append",
+        default=[],
+        help="browser origin allowed to call /mcp, e.g. http://localhost:8080 (basic-host)",
+    )
     args = parser.parse_args()
     server = build_server(Path(args.root))
     if args.http:
         import uvicorn
 
-        uvicorn.run(
-            server.streamable_http_app(), host=args.host, port=args.port, log_level="warning"
-        )
+        app: Any = server.streamable_http_app()
+        if args.cors_origin:
+            # A browser host (ext-apps basic-host) calls /mcp from another origin.
+            from starlette.middleware.cors import CORSMiddleware
+
+            app = CORSMiddleware(
+                app,
+                allow_origins=args.cors_origin,
+                allow_methods=["GET", "POST", "DELETE", "OPTIONS"],
+                allow_headers=["*"],
+                expose_headers=["mcp-session-id", "mcp-protocol-version"],
+            )
+        uvicorn.run(app, host=args.host, port=args.port, log_level="warning")
     else:
         server.run()
 
