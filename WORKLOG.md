@@ -72,7 +72,7 @@ output với lời khách và evidence.
 ## Bước 5 · Dự đoán và thí nghiệm độ bền
 
 1. Viết mục 0 (dự đoán) trong báo cáo, dựa trên công thức retry ≈ requests × (p + p²) và
-   fallback ≈ requests × p³. Commit `9db9987` lúc 10:07:23Z, **trước** lần chạy thí nghiệm đầu tiên
+   fallback ≈ requests × p³. Commit `f2b5ec6` lúc 10:07:23Z, **trước** lần chạy thí nghiệm đầu tiên
    (10:07:43Z).
 2. Với mỗi F ∈ {0; 0,05; 0,2}: khởi động lại `day24 mock-server --fault-rate F`, rồi chạy
    `day24 run --note "fault=F"`.

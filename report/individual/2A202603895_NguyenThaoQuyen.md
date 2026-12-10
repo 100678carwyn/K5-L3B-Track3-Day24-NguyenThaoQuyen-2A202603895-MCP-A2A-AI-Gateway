@@ -4,7 +4,7 @@ Fork: https://github.com/100678carwyn/K5-L3B-Track3-Day24-NguyenThaoQuyen-2A2026
 
 ## 0. Dự đoán (viết và commit TRƯỚC khi chạy thí nghiệm)
 
-Commit dự đoán: `9db9987` (2026-12-10T10:07:23Z, trước lần chạy `fault=0` đầu tiên lúc 10:07:43Z trong `results/runs.csv`).
+Commit dự đoán: `f2b5ec6` (2026-12-10T10:07:23Z, trước lần chạy `fault=0` đầu tiên lúc 10:07:43Z trong `results/runs.csv`).
 
 | Điều kiện | Dự đoán `retries` | Dự đoán `fallback_cases` | Vì sao |
 |---|---|---|---|
