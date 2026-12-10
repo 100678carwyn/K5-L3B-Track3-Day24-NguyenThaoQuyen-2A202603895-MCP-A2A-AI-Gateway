@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Điều tra khiếu nại · AG-UI</title>
+<style>
+  :root { --fg:#1d2433; --muted:#667085; --line:#e4e7ec; --bg:#fff; --panel:#f9fafb; --accent:#2e548a;
+          --warn:#b54708; --warn-bg:#fffaeb; --ok:#067647; --ok-bg:#ecfdf3; --err:#b42318; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fg:#e6e9ef; --muted:#98a2b3; --line:#344054; --bg:#101828; --panel:#182230; --accent:#84adff;
+            --warn:#fdb022; --warn-bg:#2a2112; --ok:#47cd89; --ok-bg:#0f2a1e; --err:#f97066; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--fg); background:var(--bg); }
+  header { display:flex; gap:8px; align-items:center; padding:10px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  h1 { font-size:16px; margin:0 12px 0 0; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:14px 0 6px; }
+  select, input, button { font:inherit; color:inherit; background:var(--bg); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
+  button { cursor:pointer; } button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  #status { margin-left:auto; font-size:12px; color:var(--muted); }
+  main { display:grid; grid-template-columns: minmax(0,3fr) minmax(280px,2fr); height:calc(100vh - 53px); }
+  section { overflow:auto; padding:12px 16px; } #chatPane { border-left:1px solid var(--line); background:var(--panel); display:flex; flex-direction:column; padding:0; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:6px 10px; }
+  .card .k { font-size:12px; color:var(--muted); } .card .v { font-weight:600; word-break:break-word; }
+  ol.timeline { list-style:none; margin:0; padding:0; }
+  ol.timeline li { display:grid; grid-template-columns:86px 120px 1fr; gap:8px; padding:3px 0; border-bottom:1px solid var(--line); font-size:13px; }
+  .t { color:var(--muted); font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  .ev-task_assigned { color:var(--accent); } .ev-verification_completed { color:var(--ok); font-weight:600; }
+  table { border-collapse:collapse; width:100%; font-size:13px; }
+  th, td { text-align:left; padding:3px 6px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  code { font-family:ui-monospace,Menlo,monospace; font-size:12px; }
+  .badge { display:inline-block; padding:0 7px; border-radius:10px; font-size:12px; }
+  .warn { color:var(--warn); background:var(--warn-bg); } .ok { color:var(--ok); background:var(--ok-bg); }
+  .run { color:var(--accent); } .err { color:var(--err); }
+  #messages { flex:1; overflow:auto; padding:12px 16px; }
+  .msg { margin:0 0 10px; padding:8px 10px; border-radius:8px; max-width:95%; white-space:pre-wrap; word-break:break-word; }
+  .msg.user { background:var(--accent); color:#fff; margin-left:auto; } .msg.assistant { background:var(--bg); border:1px solid var(--line); }
+  .msg.error { color:var(--err); border:1px solid var(--err); background:var(--bg); }
+  form { display:flex; gap:6px; padding:10px 16px; border-top:1px solid var(--line); } form input { flex:1; }
+  .muted { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Điều tra khiếu nại</h1>
+  <select id="caseSelect" aria-label="case_id"></select>
+  <button id="runBtn" class="primary">Điều tra</button>
+  <span id="status">Sẵn sàng</span>
+</header>
+<main>
+  <section id="timelinePane">
+    <div class="cards">
+      <div class="card"><div class="k">Trạng thái</div><div class="v" id="cStatus">—</div></div>
+      <div class="card"><div class="k">primary_issue</div><div class="v" id="cIssue">—</div></div>
+      <div class="card"><div class="k">Hoàn (BRL)</div><div class="v" id="cRefund">—</div></div>
+      <div class="card"><div class="k">confidence</div><div class="v" id="cConf">—</div></div>
+      <div class="card"><div class="k">MCP: request / retry</div><div class="v" id="cStats">—</div></div>
+    </div>
+    <h2>Bước đang chạy</h2>
+    <div id="steps" class="muted">—</div>
+    <h2>Lời gọi MCP</h2>
+    <table><thead><tr><th>tool</th><th>tham số</th><th>kết quả</th><th>retry</th></tr></thead><tbody id="tools"></tbody></table>
+    <h2>Timeline trace</h2>
+    <ol class="timeline" id="timeline"></ol>
+  </section>
+  <section id="chatPane">
+    <div id="messages"><div class="msg assistant">Chọn một case rồi bấm "Điều tra". Sau đó có thể hỏi: "hoàn bao nhiêu?", "ai chịu trách nhiệm?", "bằng chứng nào?", "có xung đột dữ liệu không?"</div></div>
+    <form id="chatForm"><input id="chatInput" placeholder="Hỏi về kết quả…" autocomplete="off"><button class="primary">Gửi</button></form>
+  </section>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const threadId = "thread_" + crypto.randomUUID();
+  const messages = [];
+  let state = { status: "idle", timeline: [], output: null, stats: null };
+  const toolRows = new Map();
+  const openSteps = new Set();
+  let busy = false;
+
+  // ---- Minimal JSON Patch (RFC 6902: add / replace / remove) -----------------------
+  function applyPatch(doc, ops) {
+    const clone = structuredClone(doc);
+    for (const op of ops) {
+      const parts = op.path.split("/").slice(1).map((p) => p.replace(/~1/g, "/").replace(/~0/g, "~"));
+      const last = parts.pop();
+      let target = clone;
+      for (const p of parts) target = target[p];
+      if (op.op === "add" && Array.isArray(target)) {
+        last === "-" ? target.push(op.value) : target.splice(Number(last), 0, op.value);
+      } else if (op.op === "add" || op.op === "replace") {
+        target[last] = op.value;
+      } else if (op.op === "remove") {
+        Array.isArray(target) ? target.splice(Number(last), 1) : delete target[last];
+      }
+    }
+    return clone;
+  }
+
+  // ---- Rendering (textContent only) ---------------------------------------------------
+  function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+  function render() {
+    $("cStatus").textContent = state.status || "—";
+    $("cStatus").className = "v " + (state.status === "done" ? "ok" : state.status === "error" ? "err" : "run");
+    const o = state.output;
+    $("cIssue").textContent = o ? o.assessment.primary_issue : "—";
+    $("cRefund").textContent = o ? o.financial_resolution.recommended_refund_brl.toFixed(2) : "—";
+    $("cConf").textContent = o ? o.assessment.confidence : "—";
+    $("cStats").textContent = state.stats ? state.stats.requests + " / " + state.stats.retries : "—";
+    const tl = $("timeline");
+    while (tl.children.length < state.timeline.length) {
+      const e = state.timeline[tl.children.length];
+      const li = el("li");
+      li.appendChild(el("span", (e.occurred_at || "").slice(11, 23), "t"));
+      li.appendChild(el("span", e.actor));
+      li.appendChild(el("span", [e.event_type + (e.target ? " → " + e.target : ""), e.decision_code, e.tool_name].filter(Boolean).join(" · "), "ev-" + e.event_type));
+      tl.appendChild(li);
+    }
+    $("steps").textContent = openSteps.size ? [...openSteps].join(", ") : "—";
+  }
+  function resetRun(caseId) {
+    state = { status: "running", case_id: caseId, timeline: [], output: null, stats: null };
+    toolRows.clear(); openSteps.clear();
+    $("tools").replaceChildren(); $("timeline").replaceChildren();
+    render();
+  }
+  function addMessage(role, text) {
+    const div = el("div", text, "msg " + role); $("messages").appendChild(div);
+    $("messages").scrollTop = $("messages").scrollHeight; return div;
+  }
+
+  // ---- AG-UI event handling -----------------------------------------------------------
+  const live = new Map();
+  function handle(ev) {
+    switch (ev.type) {
+      case "RUN_STARTED": $("status").textContent = "Đang chạy " + ev.runId; break;
+      case "STATE_SNAPSHOT": state = ev.snapshot; render(); break;
+      case "STATE_DELTA": state = applyPatch(state, ev.delta); render(); break;
+      case "STEP_STARTED": openSteps.add(ev.stepName); render(); break;
+      case "STEP_FINISHED": openSteps.delete(ev.stepName); render(); break;
+      case "TOOL_CALL_START": {
+        const tr = $("tools").insertRow();
+        tr.appendChild(el("td", ev.toolCallName)); tr.appendChild(el("td", "")); tr.appendChild(el("td", "…", "run")); tr.appendChild(el("td", ""));
+        toolRows.set(ev.toolCallId, { tr, args: "" }); break;
+      }
+      case "TOOL_CALL_ARGS": { const r = toolRows.get(ev.toolCallId); r.args += ev.delta; break; }
+      case "TOOL_CALL_END": {
+        const r = toolRows.get(ev.toolCallId);
+        try { const a = JSON.parse(r.args); delete a.case_id; r.tr.cells[1].replaceChildren(el("code", Object.values(a).join(", "))); } catch { r.tr.cells[1].textContent = r.args; }
+        break;
+      }
+      case "TOOL_CALL_RESULT": {
+        const r = toolRows.get(ev.toolCallId); const res = JSON.parse(ev.content);
+        if (res.error) { r.tr.cells[2].replaceChildren(el("span", "lỗi " + res.error, "badge warn")); }
+        else { r.tr.cells[2].replaceChildren(el("code", res.evidence_ref.slice(0, 18) + "…" + (res.found ? "" : " (found=false)"))); }
+        r.tr.cells[3].replaceChildren(res.retries ? el("span", "↻ " + res.retries, "badge warn") : el("span", "0", "muted"));
+        break;
+      }
+      case "TEXT_MESSAGE_START": live.set(ev.messageId, addMessage("assistant", "")); break;
+      case "TEXT_MESSAGE_CONTENT": live.get(ev.messageId).textContent += ev.delta; break;
+      case "TEXT_MESSAGE_END": { const d = live.get(ev.messageId); messages.push({ id: ev.messageId, role: "assistant", content: d.textContent }); live.delete(ev.messageId); break; }
+      case "RUN_FINISHED": $("status").textContent = "Xong"; break;
+      case "RUN_ERROR": $("status").textContent = "Lỗi"; addMessage("error", "RUN_ERROR: " + ev.message); break;
+    }
+  }
+
+  // ---- POST RunAgentInput, parse SSE from the ReadableStream ----------------------------
+  async function runAgent(userText, forwardedProps) {
+    busy = true; $("runBtn").disabled = true;
+    const userMsg = { id: "msg_" + crypto.randomUUID(), role: "user", content: userText };
+    messages.push(userMsg); addMessage("user", userText);
+    const body = { threadId, runId: "run_" + crypto.randomUUID(), state, messages, tools: [], context: [], forwardedProps: forwardedProps || {} };
+    try {
+      const resp = await fetch("/agent", { method: "POST", headers: { "Content-Type": "application/json", Accept: "text/event-stream" }, body: JSON.stringify(body) });
+      if (!resp.ok || !resp.body) throw new Error("HTTP " + resp.status);
+      const reader = resp.body.getReader(); const decoder = new TextDecoder(); let buf = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n\n")) >= 0) {
+          const frame = buf.slice(0, idx); buf = buf.slice(idx + 2);
+          const data = frame.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trimStart()).join("\n");
+          if (data) handle(JSON.parse(data));
+        }
+      }
+    } catch (err) { addMessage("error", "Lỗi kết nối: " + err.message); $("status").textContent = "Lỗi"; }
+    finally { busy = false; $("runBtn").disabled = false; }
+  }
+
+  $("runBtn").addEventListener("click", () => {
+    if (busy) return; const id = $("caseSelect").value; resetRun(id);
+    runAgent("Điều tra case " + id, { case_id: id });
+  });
+  $("chatForm").addEventListener("submit", (e) => {
+    e.preventDefault(); const text = $("chatInput").value.trim(); if (!text || busy) return;
+    $("chatInput").value = ""; runAgent(text);
+  });
+  fetch("/cases").then((r) => r.json()).then((d) => {
+    for (const id of d.case_ids) $("caseSelect").appendChild(el("option", id));
+    $("caseSelect").value = d.case_ids.includes("L3A_MOCK_022") ? "L3A_MOCK_022" : d.case_ids[0];
+  });
+})();
+</script>
+</body>
+</html>

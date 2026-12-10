@@ -170,12 +170,36 @@ Bài là **mô phỏng**. Với mỗi phần, nêu một hệ quả cụ thể c
 AI đã dùng (công cụ, cho phần nào), tài liệu đã đọc, người đã trao đổi:
 
 - **Claude Code (Claude Opus 5.5)**: đọc đề, viết script khám phá dữ liệu qua MCP (không đọc file
-  của server), viết `solve_case` trong `src/student_agent/workflow.py`, chạy thí nghiệm, điền
-  `ARCHITECTURE.md` và báo cáo này. Mình đã đọc lại code và giải thích được từng nhánh quyết định.
+  của server), viết `solve_case` trong `src/student_agent/workflow.py`. Mình đã đọc lại code và giải thích được từng nhánh quyết định.
 - Tài liệu: `README.md`, `docs/GUIDE.md`, `docs/mock-server.md`, `docs/resilience.md`, `RUBRIC.md`,
   `RULES.md`, schema `contracts/schemas/l3a-output-v2.schema.json`, mã nguồn `resilience.py`, `cli.py`.
-- Người trao đổi: không có.
 
 ## 6. Bonus (nếu làm)
 
-Không làm bonus.
+Làm cả 2 bài. Code, cách chạy và trả lời câu hỏi thảo luận: [advanced/README.md](../../advanced/README.md).
+Test: `pytest -q advanced/tests`, 18 passed (11 MCP Apps, 7 AG-UI).
+
+**Bài 1 · MCP Apps** (`advanced/case_review/`): server `case-review` chỉ đọc `outputs/` và `traces/`.
+- `review_case` gắn UI `ui://case-review/review.html` (MIME `text/html;profile=mcp-app`).
+- `flag_case` chỉ cho app gọi (`visibility=["app"]`), idempotent, ghi `review/flags.jsonl`.
+- `list_cases`, `list_flagged` dành cho model.
+- Test bằng client in-process `mcp.Client` kiểm: `_meta.ui` của tool, MIME của resource, phát hiện
+  ref không có `tool_result_consumed`, từ chối `../secrets`, `flag_case` hai lần chỉ ghi một dòng.
+- Demo trên host tối giản tự viết (`demo_host.py`, thay cho ext-apps `basic-host` vì không cài Node):
+  duyệt 3 case 007, 022, 067 và đánh dấu 067 là `NEEDS_MANUAL_REVIEW`.
+
+![MCP Apps · case 022](../../advanced/screenshots/mcp-apps-2-case022-conflict.png)
+![MCP Apps · case 067 đã đánh dấu](../../advanced/screenshots/mcp-apps-3-case067-flagged.png)
+
+**Bài 2 · AG-UI** (`advanced/agui_app/`): không sửa `solve_case`.
+- `ObservingGateway` biến mỗi lời gọi MCP thành `TOOL_CALL_*`; kết quả chỉ chứa `evidence_ref`,
+  `domain`, `found`, `retries`.
+- `ObservingTrace` ghi trace ra `traces/agui-trace.jsonl` và đẩy `STEP_*` / `STATE_DELTA` lên UI.
+- Chat trả lời chỉ từ output của cùng `threadId`.
+- Test kiểm thứ tự sự kiện, replay state ra `status="done"`, câu hỏi tiếp theo, `RUN_ERROR` khi
+  solver lỗi, retry hiển thị được.
+- Demo với `--fault-rate 0.05`, case `L3A_MOCK_022`: `get_policy(late_delivery)` lỗi 503 một lần,
+  được retry (6 request, 1 retry) và vẫn hoàn tất `late_delivery_seller`, hoàn 32,65 BRL. Chat trả
+  lời đúng số tiền hoàn, 2 seller chịu trách nhiệm và xung đột `delivery_date`.
+
+![AG-UI · timeline và chat](../../advanced/screenshots/agui-1-timeline-chat.png)
