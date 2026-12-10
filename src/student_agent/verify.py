@@ -127,7 +127,16 @@ def verify_submission(root: Path, mssv: str) -> list[Check]:
             )
         if runs[-1]["workflow_sha"] != workflow_sha(root):
             raise ValueError("workflow.py changed after the last `day24 run`: run it again")
-        return f"{len(runs)} runs, {len(noted)} conditions, last run matches workflow.py"
+        detail = f"{len(runs)} runs, {len(noted)} conditions, last run matches workflow.py"
+        fallbacks = int(runs[-1].get("fallback_cases") or 0)
+        if fallbacks:
+            # Not a failure (faults are random), but the last run is the one that is graded.
+            detail += (
+                f"; WARNING: the last run had {fallbacks} fallback case(s) and is the one "
+                "graded: restart `day24 mock-server` without --fault-rate, then "
+                '`day24 run --note "final"` and `day24 package`'
+            )
+        return detail
 
     check("6. experiment runs", runs_check)
 
